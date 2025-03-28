@@ -33,8 +33,8 @@ export default function Dashboard() {
       roles: ['Lap Tracker', 'Admin']
     },
     {
-      title: 'Display',
-      description: 'View race information and statistics',
+      title: 'Leaderboard',
+      description: 'View current Leaderboard',
       icon: BarChart2,
       path: '/display',
       color: 'bg-purple-500',
@@ -50,7 +50,7 @@ export default function Dashboard() {
     },
     {
       title: 'Race Flags',
-      description: 'Manage race flags and safety conditions',
+      description: 'View current race flag',
       icon: Flag,
       path: '/race-flags',
       color: 'bg-yellow-500',
@@ -66,7 +66,7 @@ export default function Dashboard() {
     },
     {
       title: 'Race Countdown',
-      description: 'Manage race timing',
+      description: 'View current race countdown',
       icon: Clock,
       path: '/race-countdown',
       color: 'bg-indigo-500',
@@ -74,7 +74,7 @@ export default function Dashboard() {
     },
     {
       title: 'Settings',
-      description: 'Configure system settings',
+      description: 'Change Access Keys',
       icon: SettingsIcon,
       path: '/settings',
       color: 'bg-gray-500',
