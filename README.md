@@ -1,6 +1,6 @@
 # RaceTrack - Race Management System
 
-A comprehensive race management system built with React and Vite, designed to handle various aspects of race day operations.
+A race management system built with React and Vite, designed to handle various aspects of race day operations.
 
 ## Features
 
