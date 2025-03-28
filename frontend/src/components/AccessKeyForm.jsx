@@ -1,113 +1,90 @@
 import { useState } from 'react'
-import useMockStore from '../store/mockStore'
-import { mockAccessKeys } from '../data/mockData'
-import { Button } from './ui/button'
 import { Input } from './ui/input'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card'
-import { useToast } from '../hooks/use-toast'
+import { Button } from './ui/button'
+import { AlertCircle } from 'lucide-react'
+import useMockStore from '../store/mockStore'
 
 export default function AccessKeyForm() {
-  const [key, setKey] = useState('')
+  const [accessKey, setAccessKey] = useState('')
+  const [error, setError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const authenticate = useMockStore(state => state.authenticate)
-  const { toast } = useToast()
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    setError('')
     setIsLoading(true)
 
+    // Simulate network delay
+    await new Promise(resolve => setTimeout(resolve, 500))
+
     try {
-      const isValid = authenticate(key)
-      if (isValid) {
-        console.log('Authentication successful')
-      } else {
-        toast({
-          variant: "destructive",
-          title: "Authentication Failed",
-          description: "Invalid access key. Please try again.",
-        })
+      const success = authenticate(accessKey)
+      if (!success) {
+        setError('Invalid access key')
       }
     } catch (err) {
-      console.error('Auth error:', err)
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "An error occurred. Please try again.",
-      })
+      setError('An error occurred. Please try again.')
     } finally {
       setIsLoading(false)
     }
   }
 
   return (
-    <div className="flex min-h-screen">
-      {/* Left side - Dark section with testimonial */}
-      <div className="hidden lg:flex lg:w-1/2 bg-black text-white p-12 flex-col justify-between">
-        <div>
-          <div className="flex items-center gap-2 text-xl font-semibold">
-            <div className="w-8 h-8 rounded-full bg-blue-600"></div>
-            RaceTrack
-          </div>
-        </div>
-        
-        <div>
-          <blockquote className="text-2xl font-light mb-4">
-            "This platform has revolutionized how we manage our racing events, making everything smoother and more efficient than ever before."
-          </blockquote>
-          <cite className="text-gray-400">
-            — John Smith, Race Director
-          </cite>
-        </div>
+    <div className="min-h-screen flex flex-col items-center justify-center bg-background p-4">
+      {/* Logo */}
+      <div className="mb-8 text-center">
+        <h1 className="text-4xl md:text-6xl font-bold text-foreground mb-2">
+          RaceTrack
+        </h1>
+        <p className="text-muted-foreground text-sm md:text-base">
+          Race Management System
+        </p>
       </div>
 
-      {/* Right side - Login form */}
-      <div className="flex-1 flex items-center justify-center p-8">
-        <Card className="w-full max-w-md">
-          <CardHeader>
-            <CardTitle className="text-2xl text-center">Welcome to RaceTrack</CardTitle>
-            <CardDescription className="text-center">
-              Enter your access key to continue
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div className="space-y-2">
-                <label htmlFor="access-key" className="text-sm font-medium">
-                  Access Key
-                </label>
-                <Input
-                  id="access-key"
-                  name="access-key"
-                  type="password"
-                  required
-                  value={key}
-                  onChange={(e) => setKey(e.target.value)}
-                  placeholder="Enter your access key"
-                />
-              </div>
+      {/* Sign In Box */}
+      <div className="w-full max-w-md bg-card rounded-xl p-6 md:p-8 shadow-lg border">
+        <div className="text-center mb-6">
+          <h2 className="text-2xl font-semibold text-foreground mb-2">Sign In</h2>
+          <p className="text-muted-foreground text-sm">
+            Enter your access key to continue
+          </p>
+        </div>
 
-              <Button
-                type="submit"
-                disabled={isLoading}
-                className="w-full"
-              >
-                {isLoading ? 'Signing in...' : 'Sign in'}
-              </Button>
-            </form>
-
-            {/* Access Key Reference */}
-            <div className="mt-8 text-sm text-muted-foreground">
-              <p className="font-medium mb-2">Test Access Keys:</p>
-              <ul className="space-y-1">
-                {Object.entries(mockAccessKeys).map(([key, role]) => (
-                  <li key={key}>
-                    <span className="font-medium">{role}:</span> {key}
-                  </li>
-                ))}
-              </ul>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {error && (
+            <div className="flex items-center gap-2 text-destructive text-sm bg-destructive/10 p-3 rounded-lg">
+              <AlertCircle className="h-4 w-4" />
+              {error}
             </div>
-          </CardContent>
-        </Card>
+          )}
+
+          <div className="space-y-2">
+            <Input
+              type="password"
+              placeholder="Enter access key"
+              value={accessKey}
+              onChange={(e) => setAccessKey(e.target.value)}
+              className="w-full"
+              disabled={isLoading}
+            />
+          </div>
+
+          <Button
+            type="submit"
+            className="w-full"
+            disabled={isLoading}
+          >
+            {isLoading ? 'Signing in...' : 'Sign In'}
+          </Button>
+        </form>
+
+        {/* Access Key Reference */}
+        <div className="mt-6 text-center">
+          <p className="text-muted-foreground text-sm">
+            Access Keys: admin123, race123, desk123, lap123, display123
+          </p>
+        </div>
       </div>
     </div>
   )
