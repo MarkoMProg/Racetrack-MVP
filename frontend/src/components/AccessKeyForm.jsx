@@ -3,6 +3,7 @@ import { Input } from './ui/input'
 import { Button } from './ui/button'
 import { AlertCircle } from 'lucide-react'
 import useMockStore from '../store/mockStore'
+import Logo from './Logo'
 
 export default function AccessKeyForm() {
   const [accessKey, setAccessKey] = useState('')
@@ -34,9 +35,7 @@ export default function AccessKeyForm() {
     <div className="min-h-screen flex flex-col items-center justify-center bg-background p-4">
       {/* Logo */}
       <div className="mb-8 text-center">
-        <h1 className="text-4xl md:text-6xl font-bold text-foreground mb-2">
-          RaceTrack
-        </h1>
+        <Logo size="large" className="justify-center mb-2" />
         <p className="text-muted-foreground text-sm md:text-base">
           Race Management System
         </p>
