@@ -71,14 +71,6 @@ export default function Dashboard() {
       path: '/race-countdown',
       color: 'bg-indigo-500',
       roles: ['Race Control', 'Admin', 'Display']
-    },
-    {
-      title: 'Settings',
-      description: 'Change Access Keys',
-      icon: SettingsIcon,
-      path: '/settings',
-      color: 'bg-gray-500',
-      roles: ['Admin']
     }
   ];
 

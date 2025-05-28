@@ -2,199 +2,217 @@ import express from "express";
 import { createServer } from "http";
 import { Server } from "socket.io";
 import cors from "cors";
-import fs from "fs/promises";
-import path from "path";
-import { fileURLToPath } from "url";
+import dotenv from "dotenv";
+import RaceSession from "./classes/RaceSession.js";
+import SaveState from "./classes/SaveState.js";
+import { startTimer } from "./classes/Timer.js";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+// Load environment variables
+dotenv.config();
 
 const app = express();
-const httpServer = createServer(app);
+const http = createServer(app);
 
-// Configure CORS
-app.use(cors({
-  origin: "http://localhost:5173",
-  methods: ["GET", "POST"],
-  credentials: true
-}));
+// Configure CORS based on environment
+const allowedOrigins = [
+  'http://localhost:5173',  // Development
+  'http://localhost:4173',
+  'http://localhost:5001'
+];
 
-// Configure Socket.IO with CORS
-const io = new Server(httpServer, {
+const io = new Server(http, {
   cors: {
-    origin: "http://localhost:5173",
+    origin: allowedOrigins,
     methods: ["GET", "POST"],
     credentials: true
   },
-  transports: ['polling', 'websocket'],
-  allowEIO3: true,
-  pingTimeout: 60000,
-  pingInterval: 25000,
-  connectTimeout: 45000
 });
+
+// Initialize state
+const saveState = new SaveState();
+let raceTimer = null;
 
 // Middleware
+app.use(cors({
+  origin: allowedOrigins
+}));
 app.use(express.json());
 
-// Add CSP headers
-app.use((req, res, next) => {
-  res.setHeader(
-    'Content-Security-Policy',
-    "default-src 'self' http://localhost:*; " +
-    "script-src 'self' 'unsafe-eval' 'unsafe-inline' http://localhost:*; " +
-    "style-src 'self' 'unsafe-inline'; " +
-    "img-src 'self' data: http://localhost:*; " +
-    "connect-src 'self' ws: wss: http://localhost:*; " +
-    "font-src 'self' data:; " +
-    "object-src 'none'; " +
-    "media-src 'self'; " +
-    "frame-src 'none'; " +
-    "base-uri 'self'; " +
-    "form-action 'self';"
-  );
-  next();
+
+// Socket.IO Namespace for Front Desk
+const frontDesk = io.of('/front-desk');
+
+frontDesk.on('connection', async (socket) => {
+  console.log('Front desk connected:', socket.id);
+
+  // Send initial sessions data
+  socket.emit('sessions', await saveState.getAllSessions());
+
+  // Create new session
+  socket.on('create_session', async (sessionId, sessionName) => {
+    try {
+      // Check if session name already exists by iterating through Map values
+      const existingSession = Array.from(saveState.sessions.values())
+        .find(session => session.sessionName === sessionName);
+      
+      if (existingSession) {
+        throw new Error("Session with this name already exists");
+      }
+      
+      const newSession = new RaceSession(sessionId, sessionName);
+      await saveState.saveSession(newSession);
+      frontDesk.emit('sessions', await saveState.getAllSessions());
+    } catch (error) {
+      socket.emit('error', { message: error.message });
+    }
+  });
+
+  // Add driver to session
+  socket.on('add_driver', async ({ sessionId, driverName }) => {
+    try {
+      const session = saveState.sessions.get(sessionId);
+      if (session) {
+        const carNumber = session.addDriver(driverName);
+        await saveState.saveSession(session);
+        frontDesk.emit('sessions', await saveState.getAllSessions());
+        io.of('/next-race').emit('update_next_race', session.toJSON());
+      }
+    } catch (error) {
+      socket.emit('error', { message: error.message });
+    }
+  });
+
+  // Remove driver from session
+  socket.on('remove_driver', async ({ sessionId, driverName }) => {
+    try {
+      const session = saveState.sessions.get(sessionId);
+      if (session) {
+        session.removeDriver(driverName);
+        await saveState.saveSession(session);
+        frontDesk.emit('sessions', await saveState.getAllSessions());
+        io.of('/next-race').emit('update_next_race', session.toJSON());
+      }
+    } catch (error) {
+      socket.emit('error', { message: error.message });
+    }
+  });
+
+  // Delete session
+  socket.on('delete_session', async (sessionId) => {
+
+  await saveState.removeSession(sessionId);
+  frontDesk.emit('sessions', await saveState.getAllSessions());   
+  });
+
+  // Finish race
+  socket.on('finish_race', async (sessionId) => {
+    try {
+
+      if (raceTimer) {
+        raceTimer();
+        raceTimer = null;
+      }
+      frontDesk.emit('race_ended');
+      const session = saveState.sessions.get(sessionId);
+      if (session) {
+        await saveState.saveSession(session);
+      }
+    } catch (error) {
+      socket.emit('error', { message: error.message });
+    }
+  });
+
+  // Set current race
+  socket.on('set_current_race', async (sessionId) => {
+    try {
+      const success = await saveState.setCurrentSession(sessionId);
+      if (success) {
+        frontDesk.emit('sessions', await saveState.getAllSessions());
+      } else {
+        socket.emit('error', { message: 'Session not found' });
+      }
+    } catch (error) {
+      socket.emit('error', { message: error.message });
+    }
+  });
+
+  // Start race
+  socket.on('start_race', async ({ sessionId, duration }) => {
+    try {
+      // Clear previous timer if exists
+      if (raceTimer) {
+        raceTimer();
+        raceTimer = null;
+      }
+
+      // Set current session
+      const success = await saveState.setCurrentSession(sessionId);
+      if (!success) {
+        throw new Error('Session not found');
+      }
+
+      // Start a new timer
+      raceTimer = startTimer(
+        duration,
+        (remainingTime) => {
+          // Send timer updates
+          frontDesk.emit('race_tick', remainingTime);
+        },
+        async () => {
+          // Race ended
+          frontDesk.emit('race_ended');
+          
+          // Save final state
+          const session = saveState.sessions.get(sessionId);
+          if (session) {
+            await saveState.saveSession(session);
+          }
+          
+          raceTimer = null;
+        }
+      );
+
+      // Notify clients that race has started
+      frontDesk.emit('race_started', { sessionId, duration });
+      
+    } catch (error) {
+      socket.emit('error', { message: error.message });
+    }
+  });
+
+  // Record lap
+  socket.on('record_lap', async ({ sessionId, driverName, lapTime }) => {
+    try {
+      const session = saveState.sessions.get(sessionId);
+      if (!session) {
+        throw new Error('Session not found');
+      }
+
+      session.recordLap(driverName, lapTime);
+      await saveState.saveSession(session);
+      
+      // Update all clients with the new session data
+      frontDesk.emit('sessions', await saveState.getAllSessions());
+      
+    } catch (error) {
+      socket.emit('error', { message: error.message });
+    }
+  });
+
+  socket.on('disconnect', () => {
+    console.log('Front desk disconnected:', socket.id);
+  });
 });
 
-// Path to access keys file
-const accessKeysPath = path.join(__dirname, '../../frontend/src/data/accessKeys.json');
-
-// Read access keys
-app.get('/api/access-keys', async (req, res) => {
-  try {
-    const data = await fs.readFile(accessKeysPath, 'utf8');
-    res.json(JSON.parse(data));
-  } catch (error) {
-    console.error('Error reading access keys:', error);
-    res.status(500).json({ error: 'Failed to read access keys' });
-  }
+// Start server
+const PORT = process.env.PORT || 5001;
+http.listen(PORT, () => {
+  console.log(`Server is running on PORT ${PORT}`);
+  console.log('CORS origin:', allowedOrigins);
 });
 
-// Save access keys
-app.post('/api/access-keys', async (req, res) => {
-  try {
-    const { keys } = req.body;
-    await fs.writeFile(accessKeysPath, JSON.stringify({ keys }, null, 2));
-    res.json({ success: true });
-  } catch (error) {
-    console.error('Error saving access keys:', error);
-    res.status(500).json({ error: 'Failed to save access keys' });
-  }
+// Error handling
+io.on('connect_error', (err) => {
+  console.log('Connection error:', err);
 });
 
-// In-memory storage for race data
-let drivers = [];
-let currentSession = null;
-let nextSession = null;
-let isRaceActive = false;
-let raceMode = 'safe';
-let timeRemaining = 0;
-
-// Timer function
-const startTimer = (duration) => {
-  timeRemaining = duration;
-  const timer = setInterval(() => {
-    if (timeRemaining > 0) {
-      timeRemaining--;
-      io.emit('timeUpdate', timeRemaining);
-    } else {
-      clearInterval(timer);
-      isRaceActive = false;
-      io.emit('raceStatus', false);
-    }
-  }, 1000);
-};
-
-io.on("connection", (socket) => {
-  console.log("User connected:", socket.id);
-
-  // Send initial state to new connections
-  socket.emit('driversUpdate', drivers);
-  socket.emit('sessionUpdate', { current: currentSession, next: nextSession });
-  socket.emit('raceStatus', isRaceActive);
-  socket.emit('raceMode', raceMode);
-  socket.emit('timeUpdate', timeRemaining);
-
-  // Driver Management
-  socket.on("registerDriver", (driver) => {
-    // Check for duplicate car number
-    const isDuplicateNumber = drivers.some(d => d.carNumber === driver.carNumber);
-    
-    if (isDuplicateNumber) {
-      socket.emit("registrationError", {
-        message: `Car number ${driver.carNumber} is already registered in this session`
-      });
-      return;
-    }
-
-    const newDriver = {
-      id: Date.now().toString(),
-      ...driver
-    };
-    drivers.push(newDriver);
-    io.emit("driversUpdate", drivers);
-  });
-
-  socket.on("removeDriver", (driverId) => {
-    drivers = drivers.filter(d => d.id !== driverId);
-    io.emit("driversUpdate", drivers);
-  });
-
-  // Session Management
-  socket.on("createSession", (session) => {
-    if (currentSession) {
-      nextSession = session;
-    } else {
-      currentSession = session;
-    }
-    io.emit("sessionUpdate", { current: currentSession, next: nextSession });
-  });
-
-  socket.on("endSession", () => {
-    if (nextSession) {
-      currentSession = nextSession;
-      nextSession = null;
-    } else {
-      currentSession = null;
-    }
-    io.emit("sessionUpdate", { current: currentSession, next: nextSession });
-  });
-
-  // Race Control
-  socket.on("raceStart", () => {
-    if (currentSession) {
-      isRaceActive = true;
-      raceMode = 'safe';
-      startTimer(currentSession.duration);
-      io.emit("raceStatus", true);
-      io.emit("raceMode", raceMode);
-    }
-  });
-
-  socket.on("raceMode", (mode) => {
-    raceMode = mode;
-    io.emit("raceMode", mode);
-  });
-
-  socket.on("raceFinish", () => {
-    isRaceActive = false;
-    raceMode = 'finish';
-    io.emit("raceStatus", false);
-    io.emit("raceMode", raceMode);
-  });
-
-  // Lap Tracking
-  socket.on("lapCompleted", ({ driverId, timestamp }) => {
-    if (isRaceActive) {
-      io.emit("lapTime", { driverId, time: timestamp });
-    }
-  });
-
-  socket.on("disconnect", () => {
-    console.log("User disconnected:", socket.id);
-  });
-});
-
-const PORT = process.env.PORT || 3000;
-httpServer.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
-});
