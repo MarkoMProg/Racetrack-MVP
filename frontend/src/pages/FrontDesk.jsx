@@ -31,16 +31,20 @@ const FrontDesk = () => {
     // Listen for session updates
     socket.on('sessions', (newSessions) => {
       setSessions(newSessions);
-      setCurrentSession(newSessions.find(s => s.sessionId === currentSession?.sessionId) || null);
+      setCurrentSession((prevSession) => {
+        if (!prevSession) return null;
+        return newSessions.find(s => s.sessionId === prevSession.sessionId) || null;
+      });
     });
+    
+
+
 
     // Listen for errors
     socket.on('error', ({ message }) => {
       setError(message);
     });
-
     setSocket(socket);
-
     return () => {
       socket.off('sessions');
       socket.off('error');
@@ -58,6 +62,11 @@ const FrontDesk = () => {
       setError(null);
     }
   }, [error, toast]);
+
+
+  useEffect(() =>{
+    console.log('Current',currentSession)
+  },[currentSession])
 
   const handleAddDriver = (e) => {
     e.preventDefault();
@@ -112,6 +121,11 @@ const FrontDesk = () => {
 
   const handleSetCurrentSession = (sessionId) => {
     socket?.emit('set_current_race', sessionId);
+    // Find the session in the current sessions list and set it as current
+    const session = sessions.find(s => s.sessionId === sessionId);
+    if (session) {
+      setCurrentSession(session);
+    }
   };
 
   return (
