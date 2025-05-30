@@ -41,6 +41,8 @@ app.use(express.json());
 
 // Socket.IO Namespace for Front Desk
 const frontDesk = io.of('/front-desk');
+const raceControl = io.of('/race-control');
+const lapLineTracker = io.of('/lap-tracker');
 
 frontDesk.on('connection', async (socket) => {
   console.log('Front desk connected:', socket.id);
@@ -104,23 +106,6 @@ frontDesk.on('connection', async (socket) => {
   frontDesk.emit('sessions', await saveState.getAllSessions());   
   });
 
-  // Finish race
-  socket.on('finish_race', async (sessionId) => {
-    try {
-
-      if (raceTimer) {
-        raceTimer();
-        raceTimer = null;
-      }
-      frontDesk.emit('race_ended');
-      const session = saveState.sessions.get(sessionId);
-      if (session) {
-        await saveState.saveSession(session);
-      }
-    } catch (error) {
-      socket.emit('error', { message: error.message });
-    }
-  });
 
   // Set current race
   socket.on('set_current_race', async (sessionId) => {
@@ -136,73 +121,99 @@ frontDesk.on('connection', async (socket) => {
     }
   });
 
-  // Start race
-  socket.on('start_race', async ({ sessionId, duration }) => {
-    try {
-      // Clear previous timer if exists
-      if (raceTimer) {
-        raceTimer();
-        raceTimer = null;
-      }
-
-      // Set current session
-      const success = await saveState.setCurrentSession(sessionId);
-      if (!success) {
-        throw new Error('Session not found');
-      }
-
-      // Start a new timer
-      raceTimer = startTimer(
-        duration,
-        (remainingTime) => {
-          // Send timer updates
-          frontDesk.emit('race_tick', remainingTime);
-        },
-        async () => {
-          // Race ended
-          frontDesk.emit('race_ended');
-          
-          // Save final state
-          const session = saveState.sessions.get(sessionId);
-          if (session) {
-            await saveState.saveSession(session);
-          }
-          
-          raceTimer = null;
-        }
-      );
-
-      // Notify clients that race has started
-      frontDesk.emit('race_started', { sessionId, duration });
-      
-    } catch (error) {
-      socket.emit('error', { message: error.message });
-    }
-  });
-
-  // Record lap
-  socket.on('record_lap', async ({ sessionId, driverName, lapTime }) => {
-    try {
-      const session = saveState.sessions.get(sessionId);
-      if (!session) {
-        throw new Error('Session not found');
-      }
-
-      session.recordLap(driverName, lapTime);
-      await saveState.saveSession(session);
-      
-      // Update all clients with the new session data
-      frontDesk.emit('sessions', await saveState.getAllSessions());
-      
-    } catch (error) {
-      socket.emit('error', { message: error.message });
-    }
-  });
 
   socket.on('disconnect', () => {
     console.log('Front desk disconnected:', socket.id);
   });
 });
+
+raceControl.on('connection', async (socket)=>{
+
+ // Start race
+ socket.on('start_race', async ({ sessionId, duration }) => {
+  try {
+    // Clear previous timer if exists
+    if (raceTimer) {
+      raceTimer();
+      raceTimer = null;
+    }
+
+    // Set current session
+    const success = await saveState.setCurrentSession(sessionId);
+    if (!success) {
+      throw new Error('Session not found');
+    }
+
+    // Start a new timer
+    raceTimer = startTimer(
+      duration,
+      (remainingTime) => {
+        // Send timer updates
+        raceControl.emit('race_tick', remainingTime);
+      },
+      async () => {
+        // Race ended
+        raceControl.emit('race_ended');
+        
+        // Save final state
+        const session = saveState.sessions.get(sessionId);
+        if (session) {
+          await saveState.saveSession(session);
+        }
+        
+        raceTimer = null;
+      }
+    );
+
+    // Notify clients that race has started
+    raceControl.emit('race_started', { sessionId, duration });
+    
+  } catch (error) {
+    socket.emit('error', { message: error.message });
+  }
+    });
+
+
+  // Finish race
+  socket.on('finish_race', async (sessionId) => {
+    try {
+
+      if (raceTimer) {
+        raceTimer();
+        raceTimer = null;
+      }
+      raceControl.emit('race_ended');
+      const session = saveState.sessions.get(sessionId);
+      if (session) {
+        await saveState.saveSession(session);
+      }
+    } catch (error) {
+      socket.emit('error', { message: error.message });
+    }
+  });
+})
+
+lapLineTracker.on('connection', async (socket)=>{
+// Record lap
+socket.on('record_lap', async ({ sessionId, driverName, lapTime }) => {
+  try {
+    const session = saveState.sessions.get(sessionId);
+    if (!session) {
+      throw new Error('Session not found');
+    }
+
+    session.recordLap(driverName, lapTime);
+    await saveState.saveSession(session);
+    
+    // Update all clients with the new session data
+    lapLineTracker.emit('sessions', await saveState.getAllSessions());
+    
+  } catch (error) {
+    socket.emit('error', { message: error.message });
+  }
+});
+
+})
 
 // Start server
 const PORT = process.env.PORT || 5001;

@@ -2,6 +2,8 @@ class RaceSession {
     constructor(sessionId, sessionName) {
         this.sessionId = sessionId;
         this.sessionName = sessionName;
+        this.flagColor = "green";
+        this.isRaceActive = "inactive";
         this.drivers = new Map(); // Map of driver name to car number
         this.laps = new Map(); // Map of driver name to lap times
         this.availableCars = Array.from({ length: 8 }, (_, i) => i + 1); // Cars 1-8
@@ -56,6 +58,8 @@ class RaceSession {
         return {
             sessionId: this.sessionId,
             sessionName: this.sessionName,
+            flagColor: this.flagColor,
+            isRaceActive: this.isRaceActive,
             drivers: Array.from(this.drivers.entries()).map(([name, car]) => {
                 const laps = this.laps.get(name) || [];
                 const fastestLap = laps.length > 0 ? Math.min(...laps) : null;
