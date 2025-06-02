@@ -95,6 +95,45 @@ class SaveState {
     getAllSessions() {
         return Array.from(this.sessions.values()).map(session => session.toJSON());
     }
+    // ########### Freds addition ########################
+    getFirstSession() {
+        const sessionsArray = Array.from(this.sessions.values());
+        return sessionsArray.length > 0 ? sessionsArray[0] : null;
+    }
+
+    async deleteFirstSessionIfActive() {
+        const firstSession = this.getFirstSession();
+        if (firstSession && firstSession.canBeDeleted()) {
+            await this.removeSession(firstSession.sessionId);
+            return true;
+        }
+        return false;
+    }
+
+    getFirstSessionFlagColor() {
+        const firstSession = this.getFirstSession();
+        return firstSession ? firstSession.getFlagColor() : null;
+    }
+
+    async changeFirstSessionFlagColor(color) {
+        const firstSession = this.getFirstSession();
+        if (firstSession) {
+            firstSession.setFlagColor(color);
+            await this.saveSession(firstSession);
+            return true;
+        }
+        return false;
+    }
+
+    async activateFirstSessionRace() {
+        const firstSession = this.getFirstSession();
+        if (firstSession) {
+            firstSession.activateRace();
+            await this.saveSession(firstSession);
+            return true;
+        }
+        return false;
+    }
 }
 
 export default SaveState; 

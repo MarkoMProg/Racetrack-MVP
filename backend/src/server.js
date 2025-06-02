@@ -39,7 +39,7 @@ app.use(cors({
 app.use(express.json());
 
 
-// Socket.IO Namespace for Front Desk
+// Socket.IO Namespaces
 const frontDesk = io.of('/front-desk');
 const raceControl = io.of('/race-control');
 const lapLineTracker = io.of('/lap-tracker');
@@ -191,6 +191,65 @@ raceControl.on('connection', async (socket)=>{
       socket.emit('error', { message: error.message });
     }
   });
+
+  // ###################### Fred ##########################
+
+  // Delete first session if active
+  socket.on('delete_first_session_if_active', async () => {
+    try {
+      const success = await saveState.deleteFirstSessionIfActive();
+      if (success) {
+        raceControl.emit('first_session_deleted');
+        frontDesk.emit('sessions', await saveState.getAllSessions());
+      } else {
+        socket.emit('error', { message: 'First session is not active or does not exist' });
+      }
+    } catch (error) {
+      socket.emit('error', { message: error.message });
+    }
+  });
+
+  // Get first session flag color
+  socket.on('get_first_session_flag_color', async () => {
+    try {
+      const flagColor = saveState.getFirstSessionFlagColor();
+      socket.emit('first_session_flag_color', { flagColor });
+    } catch (error) {
+      socket.emit('error', { message: error.message });
+    }
+  });
+
+  // Change first session flag color
+  socket.on('change_first_session_flag_color', async (color) => {
+    try {
+      const success = await saveState.changeFirstSessionFlagColor(color);
+      if (success) {
+        raceControl.emit('first_session_flag_changed', { color });
+        raceControl.emit('first_session_flag_color', { flagColor: color });
+        frontDesk.emit('sessions', await saveState.getAllSessions());
+      } else {
+        socket.emit('error', { message: 'First session not found' });
+      }
+    } catch (error) {
+      socket.emit('error', { message: error.message });
+    }
+  });
+
+  // Activate first session race
+  socket.on('activate_first_session_race', async () => {
+    try {
+      const success = await saveState.activateFirstSessionRace();
+      if (success) {
+        raceControl.emit('first_session_race_activated');
+        frontDesk.emit('sessions', await saveState.getAllSessions());
+      } else {
+        socket.emit('error', { message: 'First session not found' });
+      }
+    } catch (error) {
+      socket.emit('error', { message: error.message });
+    }
+  });
+
 })
 
 lapLineTracker.on('connection', async (socket)=>{

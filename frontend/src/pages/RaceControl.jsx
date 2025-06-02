@@ -1,6 +1,5 @@
-import { useState } from 'react'
-import useMockStore from '../store/mockStore'
-import { mockSessions } from '../data/mockData'
+import { useState, useEffect, useRef } from 'react'
+import {io} from 'socket.io-client'
 import { Play, Pause, Flag, AlertCircle, Timer } from 'lucide-react'
 import { Button } from '../components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card'
@@ -8,33 +7,68 @@ import { useToast } from '../hooks/use-toast'
 import { CheckSquare } from 'lucide-react'
 
 function RaceControl() {
-  // Store and state management
-  const {
-    currentSession,
-    nextSession,
-    isRaceActive,
-    raceMode,
-    timeRemaining,
-    startRace,
-    finishRace,
-    setRaceMode,
-    createSession,
-    endSession,
-    raceStatus,
-    updateRaceStatus
-  } = useMockStore()
-
   const { toast } = useToast()
-
-  // Local state for new session form
+  const socketRef = useRef(null)
+  
+  // Local state
+  const [sessions, setSessions] = useState([])
+  const [currentFlag, setCurrentFlag] = useState('green')
+  const [isRaceActive, setIsRaceActive] = useState(false)
   const [newSession, setNewSession] = useState({
     name: '',
     type: 'Practice',
     duration: 1800 // 30 minutes in seconds
   })
+  useEffect(() => {
+    // Connect to race control namespace
+    socketRef.current = io('http://localhost:5001/race-control')
+    
+    // Get initial flag color and sessions
+    socketRef.current.emit('get_first_session_flag_color')
+    
+    // Listen for flag color updates
+    socketRef.current.on('first_session_flag_color', ({ flagColor }) => {
+      setCurrentFlag(flagColor)
+    })
+    
+    socketRef.current.on('first_session_flag_changed', ({ color }) => {
+      setCurrentFlag(color)
+    })
+    
+    socketRef.current.on('first_session_race_activated', () => {
+      setIsRaceActive(true)
+    })
+    
+    socketRef.current.on('first_session_deleted', () => {
+      setIsRaceActive(false)
+    })
+    
+    socketRef.current.on('sessions', (sessionsData) => {
+      setSessions(sessionsData)
+      if (sessionsData.length > 0) {
+        setCurrentFlag(sessionsData[0].flagColor)
+        setIsRaceActive(sessionsData[0].isRaceActive === 'active')
+      }
+    })
+    
+    socketRef.current.on('error', ({ message }) => {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: message,
+      })
+    })
+    
+    // Cleanup on unmount
+    return () => {
+      if (socketRef.current) {
+        socketRef.current.disconnect()
+      }
+    }
+  }, [toast])
 
   // Handle race start
-  const handleStartRace = () => {
+  /*const handleStartRace = () => {
     startRace()
     updateRaceStatus({
       ...raceStatus,
@@ -46,10 +80,17 @@ function RaceControl() {
       title: "Race Started",
       description: "The race has begun with a green flag.",
     })
+  }*/
+  const handleStartRace = () => {
+    socketRef.current?.emit('activate_first_session_race')
+    toast({
+      title: "Race Started",
+      description: "The race has begun with a green flag.",
+    })
   }
 
   // Handle race finish
-  const handleFinishRace = () => {
+  /*const handleFinishRace = () => {
     finishRace()
     updateRaceStatus({
       ...raceStatus,
@@ -61,6 +102,13 @@ function RaceControl() {
       title: "Race Finished",
       description: "The race has ended with a checkered flag.",
     })
+  }*/
+  const handleFinishRace = () => {
+    socketRef.current?.emit('delete_first_session_if_active')
+    toast({
+      title: "Race Finished",
+      description: "The race has ended and session deleted.",
+    })
   }
 
   const handleSetRaceMode = (mode) => {
@@ -68,7 +116,7 @@ function RaceControl() {
   }
 
   // Handle flag changes
-  const handleFlagChange = (flag) => {
+  /*const handleFlagChange = (flag) => {
     if (!isRaceActive && flag !== 'green') {
       toast({
         variant: "destructive",
@@ -90,6 +138,21 @@ function RaceControl() {
       checkered: "Race finished",
     }
 
+    toast({
+      title: `Flag Changed to ${flag.charAt(0).toUpperCase() + flag.slice(1)}`,
+      description: flagMessages[flag],
+    })
+  }*/
+  const handleFlagChange = (flag) => {
+    socketRef.current?.emit('change_first_session_flag_color', flag)
+  
+    const flagMessages = {
+      green: "Track is clear and safe",
+      yellow: "Caution - Hazard on track",
+      red: "Danger - Race stopped",
+      checkered: "Race finished",
+    }
+  
     toast({
       title: `Flag Changed to ${flag.charAt(0).toUpperCase() + flag.slice(1)}`,
       description: flagMessages[flag],
@@ -158,7 +221,7 @@ function RaceControl() {
                 onClick={() => handleFlagChange('green')}
                 variant="secondary"
                 className={`h-12 transition-all duration-200 ${
-                  raceStatus.currentFlag === 'green'
+                  currentFlag === 'green'
                     ? 'bg-green-500 text-white hover:bg-green-600'
                     : 'bg-gray-100 hover:bg-green-500 hover:text-white'
                 }`}
@@ -170,7 +233,7 @@ function RaceControl() {
                 onClick={() => handleFlagChange('yellow')}
                 variant="secondary"
                 className={`h-12 transition-all duration-200 ${
-                  raceStatus.currentFlag === 'yellow'
+                  currentFlag === 'yellow'
                     ? 'bg-yellow-500 text-white hover:bg-yellow-600'
                     : 'bg-gray-100 hover:bg-yellow-500 hover:text-white'
                 }`}
@@ -182,7 +245,7 @@ function RaceControl() {
                 onClick={() => handleFlagChange('red')}
                 variant="secondary"
                 className={`h-12 transition-all duration-200 ${
-                  raceStatus.currentFlag === 'red'
+                  currentFlag === 'red'
                     ? 'bg-red-500 text-white hover:bg-red-600'
                     : 'bg-gray-100 hover:bg-red-500 hover:text-white'
                 }`}
@@ -194,7 +257,7 @@ function RaceControl() {
                 onClick={() => handleFlagChange('checkered')}
                 variant="secondary"
                 className={`h-12 transition-all duration-200 ${
-                  raceStatus.currentFlag === 'checkered'
+                  currentFlag === 'checkered'
                     ? 'bg-gray-900 text-white hover:bg-gray-800'
                     : 'bg-gray-100 hover:bg-gray-900 hover:text-white'
                 }`}
@@ -227,7 +290,7 @@ function RaceControl() {
               </div>
               <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
                 <span className="font-medium">Current Flag</span>
-                <span className="capitalize font-semibold">{raceStatus.currentFlag}</span>
+                <span className="capitalize font-semibold">{currentFlag}</span>
               </div>
               {raceStatus.startTime && (
                 <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">

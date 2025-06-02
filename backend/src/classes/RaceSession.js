@@ -53,6 +53,34 @@ class RaceSession {
     getNextAvailableCar() {
         return this.availableCars.shift() || null;
     }
+    setFlagColor(color) {
+        this.flagColor = color;
+    }
+
+    getFlagColor() {
+        return this.flagColor;
+    }
+    // perhaps this is not neccecary using defined value prevents errors
+    setRaceActive(status) {
+        this.isRaceActive = status;
+    }
+    canBeDeleted() {
+        return this.isRaceActive === "active";
+    }
+
+    // Method to activate the race
+    activateRace() {
+        this.isRaceActive = "active";
+    }
+
+
+    getRaceActive() {
+        return this.isRaceActive;
+    }
+
+    isCurrentlyActive() {
+        return this.isRaceActive === "active";
+    }
 
     toJSON() {
         return {

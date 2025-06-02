@@ -1,12 +1,43 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Maximize2 } from 'lucide-react'
-import useMockStore from '../store/mockStore'
+import io from 'socket.io-client'
 
 export default function RaceFlags() {
   const containerRef = useRef(null)
-  const { raceStatus } = useMockStore()
-  const currentFlag = raceStatus.currentFlag || 'green'
-
+  const [currentFlag, setCurrentFlag] = useState('green')
+  const socketRef = useRef(null)
+  
+  useEffect(() => {
+    // Connect to race control namespace
+    socketRef.current = io('http://localhost:5001/race-control')
+    
+    // Get initial flag color
+    socketRef.current.emit('get_first_session_flag_color')
+    
+    // Listen for flag color updates
+    socketRef.current.on('first_session_flag_color', ({ flagColor }) => {
+      setCurrentFlag(flagColor)
+    })
+    
+    // Listen for flag color changes
+    socketRef.current.on('first_session_flag_changed', ({ color }) => {
+      setCurrentFlag(color)
+    })
+    
+    // Listen for session updates (in case flag color changes through other means)
+    socketRef.current.on('sessions', (sessions) => {
+      if (sessions && sessions.length > 0) {
+        setCurrentFlag(sessions[0].flagColor)
+      }
+    })
+    
+    // Cleanup on unmount
+    return () => {
+      if (socketRef.current) {
+        socketRef.current.disconnect()
+      }
+    }
+  }, [])
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
       containerRef.current?.requestFullscreen()
