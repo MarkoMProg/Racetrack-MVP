@@ -38,11 +38,28 @@ app.use(cors({
 }));
 app.use(express.json());
 
-
 // Socket.IO Namespaces
 const frontDesk = io.of('/front-desk');
 const raceControl = io.of('/race-control');
 const lapLineTracker = io.of('/lap-tracker');
+const nextRace = io.of('/next-race');
+
+// Handle next race namespace
+nextRace.on('connection', async (socket) => {
+  console.log('Next race connected:', socket.id);
+
+  // Send initial next race data
+  socket.on('get_next_race', async () => {
+    const nextSession = saveState.getNextRaceSession();
+    if (nextSession) {
+      socket.emit('update_next_race', nextSession);
+    }
+  });
+
+  socket.on('disconnect', () => {
+    console.log('Next race disconnected:', socket.id);
+  });
+});
 
 frontDesk.on('connection', async (socket) => {
   console.log('Front desk connected:', socket.id);
@@ -64,12 +81,16 @@ frontDesk.on('connection', async (socket) => {
       const newSession = new RaceSession(sessionId, sessionName);
       await saveState.saveSession(newSession);
       frontDesk.emit('sessions', await saveState.getAllSessions());
+      const nextSession = saveState.getNextRaceSession();
+      if (nextSession) {
+        nextRace.emit('update_next_race', nextSession);
+      }
     } catch (error) {
       socket.emit('error', { message: error.message });
     }
   });
 
-  // Add driver to session
+ 
   socket.on('add_driver', async ({ sessionId, driverName }) => {
     try {
       const session = saveState.sessions.get(sessionId);
@@ -77,14 +98,17 @@ frontDesk.on('connection', async (socket) => {
         const carNumber = session.addDriver(driverName);
         await saveState.saveSession(session);
         frontDesk.emit('sessions', await saveState.getAllSessions());
-        io.of('/next-race').emit('update_next_race', session.toJSON());
+        const nextSession = saveState.getNextRaceSession();
+        if (nextSession) {
+          nextRace.emit('update_next_race', nextSession);
+        }
       }
     } catch (error) {
       socket.emit('error', { message: error.message });
     }
   });
 
-  // Remove driver from session
+ 
   socket.on('remove_driver', async ({ sessionId, driverName }) => {
     try {
       const session = saveState.sessions.get(sessionId);
@@ -92,27 +116,34 @@ frontDesk.on('connection', async (socket) => {
         session.removeDriver(driverName);
         await saveState.saveSession(session);
         frontDesk.emit('sessions', await saveState.getAllSessions());
-        io.of('/next-race').emit('update_next_race', session.toJSON());
+        const nextSession = saveState.getNextRaceSession();
+        if (nextSession) {
+          nextRace.emit('update_next_race', nextSession);
+        }
       }
     } catch (error) {
       socket.emit('error', { message: error.message });
     }
   });
 
-  // Delete session
   socket.on('delete_session', async (sessionId) => {
-
-  await saveState.removeSession(sessionId);
-  frontDesk.emit('sessions', await saveState.getAllSessions());   
+    await saveState.removeSession(sessionId);
+    frontDesk.emit('sessions', await saveState.getAllSessions());
+    const nextSession = saveState.getNextRaceSession();
+    if (nextSession) {
+      nextRace.emit('update_next_race', nextSession);
+    }
   });
 
-
-  // Set current race
   socket.on('set_current_race', async (sessionId) => {
     try {
       const success = await saveState.setCurrentSession(sessionId);
       if (success) {
         frontDesk.emit('sessions', await saveState.getAllSessions());
+        const nextSession = saveState.getNextRaceSession();
+        if (nextSession) {
+          nextRace.emit('update_next_race', nextSession);
+        }
       } else {
         socket.emit('error', { message: 'Session not found' });
       }
@@ -120,7 +151,6 @@ frontDesk.on('connection', async (socket) => {
       socket.emit('error', { message: error.message });
     }
   });
-
 
   socket.on('disconnect', () => {
     console.log('Front desk disconnected:', socket.id);
@@ -177,7 +207,6 @@ raceControl.on('connection', async (socket)=>{
   // Finish race
   socket.on('finish_race', async (sessionId) => {
     try {
-
       if (raceTimer) {
         raceTimer();
         raceTimer = null;
@@ -185,7 +214,13 @@ raceControl.on('connection', async (socket)=>{
       raceControl.emit('race_ended');
       const session = saveState.sessions.get(sessionId);
       if (session) {
+        session.deactivateRace();
         await saveState.saveSession(session);
+
+        const nextSession = saveState.getNextRaceSession();
+        if (nextSession) {
+          nextRace.emit('update_next_race', nextSession);
+        }
       }
     } catch (error) {
       socket.emit('error', { message: error.message });
@@ -201,6 +236,10 @@ raceControl.on('connection', async (socket)=>{
       if (success) {
         raceControl.emit('first_session_deleted');
         frontDesk.emit('sessions', await saveState.getAllSessions());
+        const nextSession = saveState.getNextRaceSession();
+        if (nextSession) {
+          nextRace.emit('update_next_race', nextSession);
+        }
       } else {
         socket.emit('error', { message: 'First session is not active or does not exist' });
       }
@@ -242,6 +281,10 @@ raceControl.on('connection', async (socket)=>{
       if (success) {
         raceControl.emit('first_session_race_activated');
         frontDesk.emit('sessions', await saveState.getAllSessions());
+        const nextSession = saveState.getNextRaceSession();
+        if (nextSession) {
+          nextRace.emit('update_next_race', nextSession);
+        }
       } else {
         socket.emit('error', { message: 'First session not found' });
       }

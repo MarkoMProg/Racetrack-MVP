@@ -84,12 +84,12 @@ class SaveState {
     }
 
     async setCurrentSession(sessionId) {
-        if (this.sessions.has(sessionId)) {
-            this.currentSessionId = sessionId;
-            await this.saveToFile();
-            return true;
+        if (!this.sessions.has(sessionId)) {
+            return false;
         }
-        return false;
+        this.currentSessionId = sessionId;
+        await this.saveToFile();
+        return true;
     }
 
     getAllSessions() {
@@ -133,6 +133,22 @@ class SaveState {
             return true;
         }
         return false;
+    }
+
+    getNextRaceSession() {
+        // Convert sessions to array
+        const sessionsArray = Array.from(this.sessions.values());
+        
+        // Find the current active session
+        const currentSessionIndex = sessionsArray.findIndex(session => session.isRaceActive === "active");
+        
+        // If there's no active session, return the first session
+        if (currentSessionIndex === -1) {
+            return sessionsArray[0] || null;
+        }
+        
+        // Return the next session after the current one
+        return sessionsArray[currentSessionIndex + 1] || null;
     }
 }
 

@@ -2,7 +2,7 @@ class RaceSession {
     constructor(sessionId, sessionName) {
         this.sessionId = sessionId;
         this.sessionName = sessionName;
-        this.flagColor = "green";
+        this.flagColor = null;
         this.isRaceActive = "inactive";
         this.drivers = new Map(); // Map of driver name to car number
         this.laps = new Map(); // Map of driver name to lap times
@@ -50,6 +50,18 @@ class RaceSession {
         }
     }
 
+    static getNextRaceSession(sessions){
+        const sessionsArray = Array.isArray(sessions) ? sessions : Array.from(sessions.values());
+        
+        const currentSessionIndex = sessionsArray.findIndex(session => session.isRaceActive === "active");
+        
+        if (currentSessionIndex === -1) {
+            return sessionsArray[0] || null;
+        }
+        
+        return sessionsArray[currentSessionIndex + 1] || null;
+    }
+
     getNextAvailableCar() {
         return this.availableCars.shift() || null;
     }
@@ -73,6 +85,10 @@ class RaceSession {
         this.isRaceActive = "active";
     }
 
+    // Method to deactivate the race
+    deactivateRace() {
+        this.isRaceActive = "inactive";
+    }
 
     getRaceActive() {
         return this.isRaceActive;
