@@ -36,9 +36,6 @@ const FrontDesk = () => {
         return newSessions.find(s => s.sessionId === prevSession.sessionId) || null;
       });
     });
-    
-
-
 
     // Listen for errors
     socket.on('error', ({ message }) => {
@@ -63,11 +60,6 @@ const FrontDesk = () => {
     }
   }, [error, toast]);
 
-
-  useEffect(() =>{
-    console.log('Current',currentSession)
-  },[currentSession])
-
   const handleAddDriver = (e) => {
     e.preventDefault();
     if (!currentSession) {
@@ -86,7 +78,7 @@ const FrontDesk = () => {
       });
       return;
     }
-    socket?.emit('add_driver', { sessionId: currentSession.sessionId, driverName: newDriverName });
+    socket?.emit('add_driver', { sessionId: currentSession.sessionId, driverName: newDriverName.trim() });
     setNewDriverName('');
   };
 

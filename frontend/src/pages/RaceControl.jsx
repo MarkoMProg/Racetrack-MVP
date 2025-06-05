@@ -190,8 +190,9 @@ function RaceControl() {
             <Button
               onClick={handleStartRace}
               className="w-full h-12 text-lg transition-transform active:scale-95"
-              disabled={isRaceActive}
+              disabled={isRaceActive || currentFlag !== 'green'}
             >
+              
               <Timer className="mr-2 h-5 w-5" />
               Start Race
             </Button>
@@ -292,7 +293,7 @@ function RaceControl() {
                 <span className="font-medium">Current Flag</span>
                 <span className="capitalize font-semibold">{currentFlag}</span>
               </div>
-              {raceStatus.startTime && (
+              {/*{raceStatus.startTime && (
                 <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
                   <span className="font-medium">Start Time</span>
                   <span className="font-mono">{new Date(raceStatus.startTime).toLocaleString()}</span>
@@ -303,7 +304,7 @@ function RaceControl() {
                   <span className="font-medium">End Time</span>
                   <span className="font-mono">{new Date(raceStatus.endTime).toLocaleString()}</span>
                 </div>
-              )}
+              )}*/}
             </div>
           </CardContent>
         </Card>
@@ -356,6 +357,7 @@ function RaceControl() {
             </form>
 
             {/* Current and Next Sessions */}
+            {/*
             <div className="mt-8 space-y-4">
               {currentSession && (
                 <div className="p-4 bg-muted/50 rounded-lg space-y-2">
@@ -378,6 +380,7 @@ function RaceControl() {
                 </div>
               )}
             </div>
+            */}
           </CardContent>
         </Card>
       </div>
