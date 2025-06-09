@@ -51,9 +51,7 @@ nextRace.on('connection', async (socket) => {
   // Send initial next race data
   socket.on('get_next_race', async () => {
     const nextSession = saveState.getNextRaceSession();
-    if (nextSession) {
-      socket.emit('update_next_race', nextSession);
-    }
+    socket.emit('update_next_race', nextSession);
   });
 
   socket.on('disconnect', () => {
@@ -132,6 +130,8 @@ frontDesk.on('connection', async (socket) => {
     const nextSession = saveState.getNextRaceSession();
     if (nextSession) {
       nextRace.emit('update_next_race', nextSession);
+    }else{
+      nextRace.emit('update_next_race', null);
     }
   });
 

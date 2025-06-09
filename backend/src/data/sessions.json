@@ -1,13 +1,5 @@
 {
-  "sessions": [
-    {
-      "sessionId": "1749138977994",
-      "sessionName": "jygjyg",
-      "flagColor": null,
-      "isRaceActive": "inactive",
-      "drivers": []
-    }
-  ],
+  "sessions": [],
   "currentSession": null,
-  "lastUpdated": "2025-06-05T15:56:20.510Z"
+  "lastUpdated": "2025-06-09T11:58:15.216Z"
 }
