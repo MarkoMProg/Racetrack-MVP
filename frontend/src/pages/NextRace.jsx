@@ -26,29 +26,58 @@ function NextRace() {
     socket.emit('get_next_race');
 
     socket.on('update_next_race', (nextSession) => {
-      if (nextSession) {
+      if (nextSession === null) {
         setNextRaceData({
-          eventName: nextSession.sessionName,
-          trackName: "Track Name",
-          date: new Date().toLocaleDateString(),
-          startTime: "TBD",
+          eventName: "No upcoming races",
+          trackName: "N/A",
+          date: "N/A",
+          startTime: "N/A",
           weather: {
             temperature: "N/A",
             conditions: "N/A",
             precipitation: "N/A",
             windSpeed: "N/A"
           },
-          entryList: nextSession.drivers.map(driver => ({
-            id: driver.name,
-            carNumber: driver.carNumber,
-            driverName: driver.name,
+          entryList: [{
+            id: "no-entries",
+            carNumber: "N/A",
+            driverName: "No entries available",
             team: "N/A",
             class: "N/A",
-            status: 'confirmed'
-          })),
+            status: 'secondary'
+          }],
           schedule: []
-        })
+        });
+        return;
       }
+      setNextRaceData({
+        eventName: nextSession.sessionName,
+        trackName: "N/A",
+        date: "N/A",
+        startTime: "N/A",
+        weather: {
+          temperature: "N/A",
+          conditions: "N/A",
+          precipitation: "N/A",
+          windSpeed: "N/A"
+        },
+        entryList: nextSession.drivers?.length ? nextSession.drivers.map(driver => ({
+          id: driver.name,
+          carNumber: driver.carNumber,
+          driverName: driver.name,
+          team: "N/A",
+          class: "N/A",
+          status: 'confirmed'
+        })) : [{
+          id: "no-entries",
+          carNumber: "N/A",
+          driverName: "No entries available",
+          team: "N/A",
+          class: "N/A",
+          status: 'secondary'
+        }],
+        schedule: []
+      })
     })
 
     return () => {
