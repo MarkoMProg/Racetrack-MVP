@@ -1,37 +1,58 @@
 import { useState, useEffect, useRef } from 'react';
 import { Play, Pause, RotateCcw, Maximize2 } from 'lucide-react';
-import useMockStore from '../store/mockStore';
+import { io } from 'socket.io-client'
+
+
 
 export default function RaceCountdown() {
   const containerRef = useRef(null);
-  const { raceStatus, updateRaceStatus } = useMockStore();
-  const [timeLeft, setTimeLeft] = useState(raceStatus.timeRemaining || 0);
+  const [timeLeft, setTimeLeft] = useState(0);
   const [isRunning, setIsRunning] = useState(false);
+  const [sessionData, setSessionData] = useState(null);
+  const [raceStatus, setRaceStatus] = useState('inactive');
   const [isFullscreen, setIsFullscreen] = useState(false);
-
   useEffect(() => {
-    let timer;
-    if (isRunning && timeLeft > 0) {
-      timer = setInterval(() => {
-        setTimeLeft((prev) => {
-          if (prev <= 1) {
-            setIsRunning(false);
-            updateRaceStatus({ isActive: false });
-            return 0;
-          }
-          return prev - 1;
-        });
-      }, 1000);
-    }
-    return () => clearInterval(timer);
-  }, [isRunning, timeLeft, updateRaceStatus]);
-
+  // Connect to race control namespace
+    const socket = io('http://localhost:5001/race-control');
+    
+    // Cleanup on unmount
+    return () => {
+      socket.disconnect();
+    };
+  }, []);
+  useEffect(() => {
+    const socket = io('http://localhost:5001/race-control');
+    
+    // Listen for timer updates
+    socket.on('race_tick', (remainingTime) => {
+      const seconds = Math.max(0, Math.floor(remainingTime / 1000)); // Use Math.floor and ensure it's not negative
+      setTimeLeft(seconds);
+      setIsRunning(seconds > 0);
+    });
+    
+    // Listen for race start
+    socket.on('race_started', ({ sessionId, duration }) => {
+      setTimeLeft(duration);
+      setIsRunning(true);
+      setRaceStatus('active');
+    });
+    
+    // Listen for race end
+    socket.on('race_ended', () => {
+      setIsRunning(false);
+      setRaceStatus('ended');
+    });
+    
+    return () => {
+      socket.disconnect();
+    };
+  }, []);
   const formatTime = (seconds) => {
+    if (seconds <= 0) return "00:00";
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
-
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
       containerRef.current?.requestFullscreen();
@@ -69,10 +90,10 @@ export default function RaceCountdown() {
         {/* Session Info */}
         <div className="text-center mb-8">
           <h2 className="text-2xl font-semibold text-white/80">
-            {raceStatus.currentSession?.name || 'Race Session'}
+            {sessionData?.name || 'Race Session'}
           </h2>
           <p className="text-lg text-white/60">
-            {raceStatus.currentSession?.type || 'Session Type'}
+            {sessionData?.type || 'Session Type'}
           </p>
         </div>
 

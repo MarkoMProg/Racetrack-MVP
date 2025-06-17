@@ -3,8 +3,9 @@ export function startTimer(durationInMinutes, onTick, onEnd){
 
     const interval = setInterval(() => {
         const remainingTime = endTime - Date.now();
-        if(remainingTime < 0){
+        if(remainingTime <= 0){
             clearInterval(interval); // clear the cache
+            onTick(0); // update display
             onEnd(); // race is over
         }else{
             onTick(remainingTime); //update display

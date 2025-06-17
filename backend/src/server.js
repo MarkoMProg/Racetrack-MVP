@@ -160,6 +160,7 @@ frontDesk.on('connection', async (socket) => {
 raceControl.on('connection', async (socket)=>{
 
  // Start race
+ /*
  socket.on('start_race', async ({ sessionId, duration }) => {
   try {
     // Clear previous timer if exists
@@ -175,8 +176,10 @@ raceControl.on('connection', async (socket)=>{
     }
 
     // Start a new timer
+    const raceDuration = process.env.NODE_ENV === 'production' ? 10 : 2; // 10 min for production, 2 min for development
+
     raceTimer = startTimer(
-      duration,
+      raceDuration,
       (remainingTime) => {
         // Send timer updates
         raceControl.emit('race_tick', remainingTime);
@@ -203,8 +206,9 @@ raceControl.on('connection', async (socket)=>{
   }
     });
 
-
+*/
   // Finish race
+  /*
   socket.on('finish_race', async (sessionId) => {
     try {
       if (raceTimer) {
@@ -226,6 +230,7 @@ raceControl.on('connection', async (socket)=>{
       socket.emit('error', { message: error.message });
     }
   });
+  */
 
   // ###################### Fred ##########################
 
@@ -239,6 +244,16 @@ raceControl.on('connection', async (socket)=>{
         const nextSession = saveState.getNextRaceSession();
         if (nextSession) {
           nextRace.emit('update_next_race', nextSession);
+
+          const flagColor = saveState.getFirstSessionFlagColor();
+          raceControl.emit('first_session_flag_color', { flagColor });
+          raceControl.emit('first_session_flag_changed', { color: flagColor });
+        }else {
+          nextRace.emit('update_next_race', null);
+        
+          // No sessions left, emit default flag color
+          raceControl.emit('first_session_flag_color', { flagColor: 'green' });
+          raceControl.emit('first_session_flag_changed', { color: 'green' });
         }
       } else {
         socket.emit('error', { message: 'First session is not active or does not exist' });
@@ -277,8 +292,33 @@ raceControl.on('connection', async (socket)=>{
   // Activate first session race
   socket.on('activate_first_session_race', async () => {
     try {
+      // ----
+      if (raceTimer) {
+        raceTimer();
+        raceTimer = null;
+      }
       const success = await saveState.activateFirstSessionRace();
       if (success) {
+        const raceDuration = process.env.NODE_ENV === 'production' ? 10 : 1;
+        raceTimer = startTimer(
+          raceDuration,
+          (remainingTime) => {
+            // Send timer updates
+            raceControl.emit('race_tick', remainingTime);
+          },
+          async () => {
+            // Race ended
+            raceControl.emit('race_ended');
+//-- flag corlor
+            const success = await saveState.changeFirstSessionFlagColor('checkered');
+            if (success) {
+              raceControl.emit('first_session_flag_color', { flagColor: 'checkered' });
+            }
+
+            raceTimer = null;
+          }
+        );
+        
         raceControl.emit('first_session_race_activated');
         frontDesk.emit('sessions', await saveState.getAllSessions());
         const nextSession = saveState.getNextRaceSession();

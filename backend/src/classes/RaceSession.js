@@ -2,7 +2,7 @@ class RaceSession {
     constructor(sessionId, sessionName) {
         this.sessionId = sessionId;
         this.sessionName = sessionName;
-        this.flagColor = null;
+        this.flagColor = "red";
         this.isRaceActive = "inactive";
         this.drivers = new Map(); // Map of driver name to car number
         this.laps = new Map(); // Map of driver name to lap times
