@@ -1,26 +1,20 @@
 {
   "sessions": [
     {
-      "sessionId": "1750190892859",
-      "sessionName": "dsffdsfds",
+      "sessionId": "1750264156860",
+      "sessionName": "lkjh",
       "flagColor": "green",
       "isRaceActive": "active",
       "drivers": [
         {
-          "name": "sdf",
+          "name": "sdfdsf",
           "carNumber": 1,
-          "laps": [],
-          "fastestLap": null
-        },
-        {
-          "name": "aaa",
-          "carNumber": 2,
           "laps": [],
           "fastestLap": null
         }
       ]
     }
   ],
-  "currentSession": "1750190892859",
-  "lastUpdated": "2025-06-17T20:10:07.276Z"
+  "currentSession": "1750264156860",
+  "lastUpdated": "2025-06-18T16:45:11.945Z"
 }

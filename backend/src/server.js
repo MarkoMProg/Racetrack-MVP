@@ -235,6 +235,11 @@ raceControl.on('connection', async (socket)=>{
   // ###################### Fred ##########################
 
   // Delete first session if active
+  socket.on('get_first_session_active_status', async () => {
+      const isActive = saveState.getFirstSessionActiveStatus();
+      socket.emit('first_session_active_status', { isActive });
+  });
+
   socket.on('delete_first_session_if_active', async () => {
     try {
       const success = await saveState.deleteFirstSessionIfActive();
