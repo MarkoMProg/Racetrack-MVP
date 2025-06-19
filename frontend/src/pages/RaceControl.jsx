@@ -14,18 +14,25 @@ function RaceControl() {
   const [sessions, setSessions] = useState([])
   const [currentFlag, setCurrentFlag] = useState('green')
   const [isRaceActive, setIsRaceActive] = useState(false)
+  /*
   const [newSession, setNewSession] = useState({
     name: '',
     type: 'Practice',
     duration: 1800 // 30 minutes in seconds
   })
+    */
   useEffect(() => {
     // Connect to race control namespace
     socketRef.current = io('http://localhost:5001/race-control')
     
     // Get initial flag color and sessions
     socketRef.current.emit('get_first_session_flag_color')
+    // this should  make active status works
+    socketRef.current.emit('get_first_session_active_status')
     
+    socketRef.current.on('first_session_active_status', ({ isActive }) => {
+        setIsRaceActive(isActive)
+    })
     // Listen for flag color updates
     socketRef.current.on('first_session_flag_color', ({ flagColor }) => {
       setCurrentFlag(flagColor)
@@ -158,14 +165,14 @@ function RaceControl() {
       description: flagMessages[flag],
     })
   }
-
+/*
   // Handle session creation
   const handleCreateSession = (e) => {
     e.preventDefault()
     createSession(newSession)
     setNewSession({ name: '', type: 'Practice', duration: 1800 })
   }
-
+*/
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fadeIn">
       {/* Header */}
@@ -272,7 +279,8 @@ function RaceControl() {
       </div>
 
       {/* Status and Session Management Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <div className="max-w-md mx-auto">
+
         {/* Current Race Status */}
         <Card className="shadow-sm animate-slideUp animation-delay-200">
           <CardHeader className="space-y-1">
@@ -308,8 +316,9 @@ function RaceControl() {
             </div>
           </CardContent>
         </Card>
-
+        
         {/* Session Management */}
+        {/*
         <Card className="shadow-sm animate-slideUp animation-delay-300">
           <CardHeader className="space-y-1">
             <CardTitle className="text-xl">Session Management</CardTitle>
@@ -380,9 +389,10 @@ function RaceControl() {
                 </div>
               )}
             </div>
-            */}
+            
           </CardContent>
         </Card>
+        */}
       </div>
     </div>
   )

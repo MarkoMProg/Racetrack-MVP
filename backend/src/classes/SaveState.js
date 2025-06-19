@@ -150,6 +150,10 @@ class SaveState {
         // Return the next session after the current one
         return sessionsArray[currentSessionIndex + 1] || null;
     }
+    getFirstSessionActiveStatus() {
+        const firstSession = this.getFirstSession();
+        return firstSession ? firstSession.isCurrentlyActive() : false;
+}
 }
 
 export default SaveState; 
