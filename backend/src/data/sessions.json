@@ -1,5 +1,26 @@
 {
+<<<<<<< HEAD
   "sessions": [],
   "currentSession": null,
   "lastUpdated": "2025-06-18T21:31:16.517Z"
+=======
+  "sessions": [
+    {
+      "sessionId": "1750264156860",
+      "sessionName": "lkjh",
+      "flagColor": "green",
+      "isRaceActive": "active",
+      "drivers": [
+        {
+          "name": "sdfdsf",
+          "carNumber": 1,
+          "laps": [],
+          "fastestLap": null
+        }
+      ]
+    }
+  ],
+  "currentSession": "1750264156860",
+  "lastUpdated": "2025-06-18T16:45:11.945Z"
+>>>>>>> f8667b980de30b70ffd4767e0fce5229ef72a9bc
 }
