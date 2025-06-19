@@ -191,26 +191,7 @@ function NextRace() {
         </CardContent>
       </Card>
 
-      {/* Schedule */}
-      <Card className="shadow-sm animate-slideUp animation-delay-300">
-        <CardHeader className="space-y-1">
-          <CardTitle className="text-xl">Event Schedule</CardTitle>
-          <CardDescription>Detailed timeline for race day</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            {nextRaceData?.schedule.map((event) => (
-              <div key={event.id} className="flex items-center justify-between p-4 rounded-lg bg-muted">
-                <div className="space-y-1">
-                  <p className="font-medium">{event.name}</p>
-                  <p className="text-sm text-muted-foreground">{event.time}</p>
-                </div>
-                <Badge variant="outline">{event.duration}</Badge>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+      
     </div>
   )
 }

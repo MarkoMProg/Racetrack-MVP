@@ -79,6 +79,7 @@ frontDesk.on('connection', async (socket) => {
       const newSession = new RaceSession(sessionId, sessionName);
       await saveState.saveSession(newSession);
       frontDesk.emit('sessions', await saveState.getAllSessions());
+      lapLineTracker.emit('sessions', await saveState.getAllSessions());
       const nextSession = saveState.getNextRaceSession();
       if (nextSession) {
         nextRace.emit('update_next_race', nextSession);
@@ -96,6 +97,7 @@ frontDesk.on('connection', async (socket) => {
         const carNumber = session.addDriver(driverName);
         await saveState.saveSession(session);
         frontDesk.emit('sessions', await saveState.getAllSessions());
+        lapLineTracker.emit('sessions', await saveState.getAllSessions());
         const nextSession = saveState.getNextRaceSession();
         if (nextSession) {
           nextRace.emit('update_next_race', nextSession);
@@ -114,6 +116,7 @@ frontDesk.on('connection', async (socket) => {
         session.removeDriver(driverName);
         await saveState.saveSession(session);
         frontDesk.emit('sessions', await saveState.getAllSessions());
+        lapLineTracker.emit('sessions', await saveState.getAllSessions());
         const nextSession = saveState.getNextRaceSession();
         if (nextSession) {
           nextRace.emit('update_next_race', nextSession);
@@ -127,6 +130,7 @@ frontDesk.on('connection', async (socket) => {
   socket.on('delete_session', async (sessionId) => {
     await saveState.removeSession(sessionId);
     frontDesk.emit('sessions', await saveState.getAllSessions());
+    lapLineTracker.emit('sessions', await saveState.getAllSessions());
     const nextSession = saveState.getNextRaceSession();
     if (nextSession) {
       nextRace.emit('update_next_race', nextSession);
@@ -140,6 +144,7 @@ frontDesk.on('connection', async (socket) => {
       const success = await saveState.setCurrentSession(sessionId);
       if (success) {
         frontDesk.emit('sessions', await saveState.getAllSessions());
+        lapLineTracker.emit('sessions', await saveState.getAllSessions());
         const nextSession = saveState.getNextRaceSession();
         if (nextSession) {
           nextRace.emit('update_next_race', nextSession);
@@ -241,6 +246,7 @@ raceControl.on('connection', async (socket)=>{
       if (success) {
         raceControl.emit('first_session_deleted');
         frontDesk.emit('sessions', await saveState.getAllSessions());
+        lapLineTracker.emit('sessions', await saveState.getAllSessions());
         const nextSession = saveState.getNextRaceSession();
         if (nextSession) {
           nextRace.emit('update_next_race', nextSession);
@@ -281,6 +287,7 @@ raceControl.on('connection', async (socket)=>{
         raceControl.emit('first_session_flag_changed', { color });
         raceControl.emit('first_session_flag_color', { flagColor: color });
         frontDesk.emit('sessions', await saveState.getAllSessions());
+        lapLineTracker.emit('sessions', await saveState.getAllSessions());
       } else {
         socket.emit('error', { message: 'First session not found' });
       }
@@ -321,6 +328,7 @@ raceControl.on('connection', async (socket)=>{
         
         raceControl.emit('first_session_race_activated');
         frontDesk.emit('sessions', await saveState.getAllSessions());
+        lapLineTracker.emit('sessions', await saveState.getAllSessions());
         const nextSession = saveState.getNextRaceSession();
         if (nextSession) {
           nextRace.emit('update_next_race', nextSession);
@@ -336,6 +344,16 @@ raceControl.on('connection', async (socket)=>{
 })
 
 lapLineTracker.on('connection', async (socket)=>{
+// Get sessions
+socket.on('get_sessions', async () => {
+  try {
+    const sessions = await saveState.getAllSessions();
+    socket.emit('sessions', sessions);
+  } catch (error) {
+    socket.emit('error', { message: error.message });
+  }
+});
+
 // Record lap
 socket.on('record_lap', async ({ sessionId, driverName, lapTime }) => {
   try {
