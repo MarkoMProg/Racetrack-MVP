@@ -164,79 +164,6 @@ frontDesk.on('connection', async (socket) => {
 
 raceControl.on('connection', async (socket)=>{
 
- // Start race
- /*
- socket.on('start_race', async ({ sessionId, duration }) => {
-  try {
-    // Clear previous timer if exists
-    if (raceTimer) {
-      raceTimer();
-      raceTimer = null;
-    }
-
-    // Set current session
-    const success = await saveState.setCurrentSession(sessionId);
-    if (!success) {
-      throw new Error('Session not found');
-    }
-
-    // Start a new timer
-    const raceDuration = process.env.NODE_ENV === 'production' ? 10 : 2; // 10 min for production, 2 min for development
-
-    raceTimer = startTimer(
-      raceDuration,
-      (remainingTime) => {
-        // Send timer updates
-        raceControl.emit('race_tick', remainingTime);
-      },
-      async () => {
-        // Race ended
-        raceControl.emit('race_ended');
-        
-        // Save final state
-        const session = saveState.sessions.get(sessionId);
-        if (session) {
-          await saveState.saveSession(session);
-        }
-        
-        raceTimer = null;
-      }
-    );
-
-    // Notify clients that race has started
-    raceControl.emit('race_started', { sessionId, duration });
-    
-  } catch (error) {
-    socket.emit('error', { message: error.message });
-  }
-    });
-
-*/
-  // Finish race
-  /*
-  socket.on('finish_race', async (sessionId) => {
-    try {
-      if (raceTimer) {
-        raceTimer();
-        raceTimer = null;
-      }
-      raceControl.emit('race_ended');
-      const session = saveState.sessions.get(sessionId);
-      if (session) {
-        session.deactivateRace();
-        await saveState.saveSession(session);
-
-        const nextSession = saveState.getNextRaceSession();
-        if (nextSession) {
-          nextRace.emit('update_next_race', nextSession);
-        }
-      }
-    } catch (error) {
-      socket.emit('error', { message: error.message });
-    }
-  });
-  */
-
   // ###################### Fred ##########################
 
   // Delete first session if active
@@ -251,6 +178,7 @@ raceControl.on('connection', async (socket)=>{
       if (success) {
         raceControl.emit('first_session_deleted');
         frontDesk.emit('sessions', await saveState.getAllSessions());
+        nextRace.emit('proceed_to_paddock');
         lapLineTracker.emit('sessions', await saveState.getAllSessions());
         const nextSession = saveState.getNextRaceSession();
         if (nextSession) {
@@ -293,6 +221,16 @@ raceControl.on('connection', async (socket)=>{
         raceControl.emit('first_session_flag_color', { flagColor: color });
         frontDesk.emit('sessions', await saveState.getAllSessions());
         lapLineTracker.emit('sessions', await saveState.getAllSessions());
+        if (color === 'green') {
+          // Deactivate the current session before moving to the next
+          const currentSession = saveState.getCurrentSession();
+          if (currentSession) {
+            currentSession.deactivateRace();
+            await saveState.saveSession(currentSession);
+          }
+          const nextSession = saveState.getNextRaceSession();
+          nextRace.emit('update_next_race', nextSession);
+        }
       } else {
         socket.emit('error', { message: 'First session not found' });
       }
@@ -304,6 +242,7 @@ raceControl.on('connection', async (socket)=>{
   // Activate first session race
   socket.on('activate_first_session_race', async () => {
     try {
+      nextRace.emit('clear_when_start_next_race');
       // ----
       if (raceTimer) {
         raceTimer();

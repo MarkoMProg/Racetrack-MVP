@@ -16,9 +16,6 @@ export default function AccessKeyForm() {
     setError('')
     setIsLoading(true)
 
-    // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 500))
-
     try {
       const success = authenticate(accessKey)
       if (!success) {

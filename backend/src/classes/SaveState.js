@@ -140,7 +140,7 @@ class SaveState {
         const sessionsArray = Array.from(this.sessions.values());
         
         // Find the current active session
-        const currentSessionIndex = sessionsArray.findIndex(session => session.isRaceActive === "active");
+        const currentSessionIndex = sessionsArray.findIndex(session => session.flagColor === "green");
         
         // If there's no active session, return the first session
         if (currentSessionIndex === -1) {
