@@ -1,26 +1,31 @@
 {
   "sessions": [
     {
-      "sessionId": "1750190892859",
-      "sessionName": "dsffdsfds",
-      "flagColor": "green",
-      "isRaceActive": "active",
+      "sessionId": "1750867724432",
+      "sessionName": "coso",
+      "sessionType": "Practice",
+      "duration": 1800,
+      "flagColor": "red",
+      "isRaceActive": "inactive",
       "drivers": [
         {
-          "name": "sdf",
-          "carNumber": 1,
-          "laps": [],
-          "fastestLap": null
-        },
-        {
-          "name": "aaa",
-          "carNumber": 2,
+          "name": "pepito",
+          "carNumber": 5,
           "laps": [],
           "fastestLap": null
         }
       ]
+    },
+    {
+      "sessionId": "1750868146395",
+      "sessionName": "Laputa",
+      "sessionType": "Qualifying",
+      "duration": 1800,
+      "flagColor": "red",
+      "isRaceActive": "inactive",
+      "drivers": []
     }
   ],
-  "currentSession": "1750190892859",
-  "lastUpdated": "2025-06-17T20:10:07.276Z"
+  "currentSession": "1750867724432",
+  "lastUpdated": "2025-06-25T16:16:05.445Z"
 }

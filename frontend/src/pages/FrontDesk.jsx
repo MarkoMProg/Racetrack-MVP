@@ -17,6 +17,16 @@ const FrontDesk = () => {
   const [activeTab, setActiveTab] = useState('drivers');
   const [newDriverName, setNewDriverName] = useState('');
   const [newSessionName, setNewSessionName] = useState('');
+  const [editingDriver, setEditingDriver] = useState(null);
+  const [editDriverName, setEditDriverName] = useState('');
+  const [newCarNumber, setNewCarNumber] = useState('');
+  const [editCarNumber, setEditCarNumber] = useState('');
+  const [newSessionType, setNewSessionType] = useState('Practice');
+  const [newSessionDuration, setNewSessionDuration] = useState(1800);
+  const [editingSession, setEditingSession] = useState(null);
+  const [editSessionName, setEditSessionName] = useState('');
+  const [editSessionType, setEditSessionType] = useState('Practice');
+  const [editSessionDuration, setEditSessionDuration] = useState(1800);
 
   const { toast } = useToast();
 
@@ -78,13 +88,101 @@ const FrontDesk = () => {
       });
       return;
     }
-    socket?.emit('add_driver', { sessionId: currentSession.sessionId, driverName: newDriverName.trim() });
+    
+    socket?.emit('add_driver', { 
+      sessionId: currentSession.sessionId, 
+      driverName: newDriverName.trim()
+    });
     setNewDriverName('');
+    
+    toast({
+      title: "Driver Added",
+      description: `${newDriverName.trim()} has been added with a random car number`,
+    });
   };
 
   const handleRemoveDriver = (driverName) => {
     if (!currentSession) return;
     socket?.emit('remove_driver', { sessionId: currentSession.sessionId, driverName });
+    
+    toast({
+      title: "Driver Removed",
+      description: `${driverName} has been removed from the session`,
+    });
+  };
+
+  const handleEditDriver = (e) => {
+    e.preventDefault();
+    if (!currentSession || !editingDriver) return;
+    if (!editDriverName.trim()) {
+      toast({
+        title: "Error",
+        description: "Driver name cannot be empty",
+        variant: "destructive"
+      });
+      return;
+    }
+    
+    // Validate car number if provided
+    const carNumber = editCarNumber.trim() ? parseInt(editCarNumber.trim()) : null;
+    if (carNumber !== null && (isNaN(carNumber) || carNumber < 1 || carNumber > 8)) {
+      toast({
+        title: "Error",
+        description: "Car number must be between 1 and 8",
+        variant: "destructive"
+      });
+      return;
+    }
+    
+    // Check if the car number is already taken by another driver
+    if (carNumber !== null && carNumber !== editingDriver.carNumber) {
+      const isCarNumberTaken = currentSession.drivers.some(
+        driver => driver.carNumber === carNumber && driver.name !== editingDriver.name
+      );
+      if (isCarNumberTaken) {
+        toast({
+          title: "Car Number Already Taken",
+          description: `Car #${carNumber} is already assigned to another driver`,
+          variant: "destructive"
+        });
+        return;
+      }
+    }
+    
+    socket?.emit('edit_driver', { 
+      sessionId: currentSession.sessionId, 
+      oldDriverName: editingDriver.name, 
+      newDriverName: editDriverName.trim(),
+      newCarNumber: carNumber
+    });
+    setEditingDriver(null);
+    setEditDriverName('');
+    setEditCarNumber('');
+    
+    toast({
+      title: "Driver Updated",
+      description: `${editingDriver.name} has been updated successfully`,
+    });
+  };
+
+  const startEditDriver = (driver) => {
+    setEditingDriver(driver);
+    setEditDriverName(driver.name);
+    setEditCarNumber(driver.carNumber.toString());
+  };
+
+  const cancelEditDriver = () => {
+    setEditingDriver(null);
+    setEditDriverName('');
+    setEditCarNumber('');
+  };
+
+  const getAvailableCarNumbers = () => {
+    if (!currentSession) return [];
+    const usedCarNumbers = currentSession.drivers.map(d => d.carNumber);
+    return Array.from({ length: 8 }, (_, i) => i + 1).filter(num => 
+      !usedCarNumbers.includes(num) || num === editingDriver?.carNumber
+    );
   };
 
   const handleCreateSession = (e) => {
@@ -100,15 +198,30 @@ const FrontDesk = () => {
     const sessionData = {
       id: Date.now().toString(),
       name: newSessionName,
-      type: 'Practice',
-      duration: 1800
+      type: newSessionType,
+      duration: newSessionDuration
     };
-    socket?.emit('create_session', sessionData.id, sessionData.name);
+    socket?.emit('create_session', sessionData.id, sessionData.name, sessionData.type, sessionData.duration);
     setNewSessionName('');
+    setNewSessionType('Practice');
+    setNewSessionDuration(1800);
+    
+    toast({
+      title: "Session Created",
+      description: `${newSessionName} has been created successfully`,
+    });
   };
 
   const handleDeleteSession = (sessionId) => {
+    const session = sessions.find(s => s.sessionId === sessionId);
     socket?.emit('delete_session', sessionId);
+    
+    if (session) {
+      toast({
+        title: "Session Deleted",
+        description: `${session.sessionName} has been deleted`,
+      });
+    }
   };
 
   const handleSetCurrentSession = (sessionId) => {
@@ -118,6 +231,49 @@ const FrontDesk = () => {
     if (session) {
       setCurrentSession(session);
     }
+  };
+
+  const handleUpdateSession = (e) => {
+    e.preventDefault();
+    if (!editingSession) return;
+    if (!editSessionName.trim()) {
+      toast({
+        title: "Error",
+        description: "Session name cannot be empty",
+        variant: "destructive"
+      });
+      return;
+    }
+    
+    socket?.emit('update_session', {
+      sessionId: editingSession.sessionId,
+      sessionName: editSessionName.trim(),
+      sessionType: editSessionType,
+      duration: editSessionDuration
+    });
+    setEditingSession(null);
+    setEditSessionName('');
+    setEditSessionType('Practice');
+    setEditSessionDuration(1800);
+    
+    toast({
+      title: "Session Updated",
+      description: `${editSessionName} has been updated successfully`,
+    });
+  };
+
+  const startEditSession = (session) => {
+    setEditingSession(session);
+    setEditSessionName(session.sessionName);
+    setEditSessionType(session.sessionType || 'Practice');
+    setEditSessionDuration(session.duration || 1800);
+  };
+
+  const cancelEditSession = () => {
+    setEditingSession(null);
+    setEditSessionName('');
+    setEditSessionType('Practice');
+    setEditSessionDuration(1800);
   };
 
   return (
@@ -159,8 +315,11 @@ const FrontDesk = () => {
                     placeholder="Enter driver name"
                     className="flex-1"
                   />
-                  <Button type="submit">Add</Button>
+                  <Button type="submit">Add Driver</Button>
                 </div>
+                <p className="text-sm text-gray-500 mt-2">
+                  Car numbers will be randomly assigned automatically
+                </p>
               </form>
             )}
 
@@ -171,19 +330,64 @@ const FrontDesk = () => {
                     key={`driver-${driver.name}`}
                     className="flex items-center justify-between p-4 bg-gray-50 rounded-lg"
                   >
-                    <div className="flex items-center">
-                      <Users className="h-5 w-5 text-gray-400 mr-3" />
-                      <div>
-                        <p className="font-medium">{driver.name}</p>
-                        <p className="text-sm text-gray-500">#{driver.carNumber}</p>
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => handleRemoveDriver(driver.name)}
-                      className="text-red-600 hover:text-red-700"
-                    >
-                      Remove
-                    </button>
+                    {editingDriver?.name === driver.name ? (
+                      <form onSubmit={handleEditDriver} className="flex items-center gap-2 flex-1">
+                        <Input
+                          type="text"
+                          value={editDriverName}
+                          onChange={(e) => setEditDriverName(e.target.value)}
+                          placeholder="Driver name"
+                          className="flex-1"
+                        />
+                        <select
+                          value={editCarNumber}
+                          onChange={(e) => setEditCarNumber(e.target.value)}
+                          className="w-24 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        >
+                          {getAvailableCarNumbers().map(num => (
+                            <option key={num} value={num}>
+                              #{num}
+                            </option>
+                          ))}
+                        </select>
+                        <Button type="submit" size="sm">Save</Button>
+                        <Button 
+                          type="button" 
+                          variant="ghost" 
+                          size="sm"
+                          onClick={cancelEditDriver}
+                        >
+                          Cancel
+                        </Button>
+                      </form>
+                    ) : (
+                      <>
+                        <div className="flex items-center">
+                          <Users className="h-5 w-5 text-gray-400 mr-3" />
+                          <div>
+                            <p className="font-medium">{driver.name}</p>
+                            <p className="text-sm text-gray-500">#{driver.carNumber}</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => startEditDriver(driver)}
+                          >
+                            Edit
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-red-600 hover:text-red-700"
+                            onClick={() => handleRemoveDriver(driver.name)}
+                          >
+                            Remove
+                          </Button>
+                        </div>
+                      </>
+                    )}
                   </div>
                 ))
               ) : (
@@ -215,7 +419,7 @@ const FrontDesk = () => {
             </div>
 
             {activeTab === 'sessions' && (
-              <form onSubmit={handleCreateSession} className="mb-6">
+              <form onSubmit={handleCreateSession} className="mb-6 space-y-4">
                 <div className="flex gap-2">
                   <Input
                     type="text"
@@ -224,8 +428,30 @@ const FrontDesk = () => {
                     placeholder="Enter session name"
                     className="flex-1"
                   />
-                  <Button type="submit">Add</Button>
+                  <select
+                    value={newSessionType}
+                    onChange={(e) => setNewSessionType(e.target.value)}
+                    className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="Practice">Practice</option>
+                    <option value="Qualifying">Qualifying</option>
+                    <option value="Race">Race</option>
+                  </select>
+                  <Input
+                    type="number"
+                    min="300"
+                    max="7200"
+                    step="300"
+                    value={newSessionDuration}
+                    onChange={(e) => setNewSessionDuration(parseInt(e.target.value))}
+                    placeholder="Duration (seconds)"
+                    className="w-32"
+                  />
+                  <Button type="submit">Add Session</Button>
                 </div>
+                <p className="text-sm text-gray-500">
+                  Duration: {Math.floor(newSessionDuration / 60)} minutes
+                </p>
               </form>
             )}
 
@@ -239,31 +465,87 @@ const FrontDesk = () => {
                       : 'bg-gray-50'
                   }`}
                 >
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h3 className="text-sm font-medium text-blue-800">{session.sessionName}</h3>
-                      <p className="text-sm text-blue-700">{session.type || 'Practice'}</p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {session.sessionId !== currentSession?.sessionId && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleSetCurrentSession(session.sessionId)}
+                  {editingSession?.sessionId === session.sessionId ? (
+                    <form onSubmit={handleUpdateSession} className="space-y-3">
+                      <div className="flex gap-2">
+                        <Input
+                          type="text"
+                          value={editSessionName}
+                          onChange={(e) => setEditSessionName(e.target.value)}
+                          placeholder="Session name"
+                          className="flex-1"
+                        />
+                        <select
+                          value={editSessionType}
+                          onChange={(e) => setEditSessionType(e.target.value)}
+                          className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                         >
-                          Set Current
+                          <option value="Practice">Practice</option>
+                          <option value="Qualifying">Qualifying</option>
+                          <option value="Race">Race</option>
+                        </select>
+                        <Input
+                          type="number"
+                          min="300"
+                          max="7200"
+                          step="300"
+                          value={editSessionDuration}
+                          onChange={(e) => setEditSessionDuration(parseInt(e.target.value))}
+                          placeholder="Duration"
+                          className="w-32"
+                        />
+                      </div>
+                      <div className="flex gap-2">
+                        <Button type="submit" size="sm">Save</Button>
+                        <Button 
+                          type="button" 
+                          variant="ghost" 
+                          size="sm"
+                          onClick={cancelEditSession}
+                        >
+                          Cancel
                         </Button>
-                      )}
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="text-red-600 hover:text-red-700"
-                        onClick={() => handleDeleteSession(session.sessionId)}
-                      >
-                        Delete
-                      </Button>
-                    </div>
-                  </div>
+                      </div>
+                    </form>
+                  ) : (
+                    <>
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <h3 className="text-sm font-medium text-blue-800">{session.sessionName}</h3>
+                          <p className="text-sm text-blue-700">{session.sessionType || 'Practice'}</p>
+                          <p className="text-xs text-gray-500">
+                            Duration: {Math.floor((session.duration || 1800) / 60)} minutes
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {session.sessionId !== currentSession?.sessionId && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleSetCurrentSession(session.sessionId)}
+                            >
+                              Set Current
+                            </Button>
+                          )}
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => startEditSession(session)}
+                          >
+                            Edit
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-red-600 hover:text-red-700"
+                            onClick={() => handleDeleteSession(session.sessionId)}
+                          >
+                            Delete
+                          </Button>
+                        </div>
+                      </div>
+                    </>
+                  )}
                 </div>
               ))}
             </div>

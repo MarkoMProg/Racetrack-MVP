@@ -21,7 +21,12 @@ class SaveState {
             
             // Convert array back to Map of RaceSession instances
             jsonData.sessions.forEach(sessionData => {
-                const session = new RaceSession(sessionData.sessionId, sessionData.sessionName);
+                const session = new RaceSession(
+                    sessionData.sessionId, 
+                    sessionData.sessionName,
+                    sessionData.sessionType || 'Practice',
+                    sessionData.duration || 1800
+                );
                 
                 // Restore drivers
                 sessionData.drivers.forEach(driver => {

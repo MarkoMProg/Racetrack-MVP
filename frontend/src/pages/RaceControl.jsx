@@ -162,8 +162,32 @@ function RaceControl() {
   // Handle session creation
   const handleCreateSession = (e) => {
     e.preventDefault()
-    createSession(newSession)
+    if (!newSession.name.trim()) {
+      toast({
+        title: "Error",
+        description: "Session name cannot be empty",
+        variant: "destructive"
+      });
+      return;
+    }
+    
+    // Connect to front-desk namespace to create session
+    const frontDeskSocket = io('http://localhost:5001/front-desk');
+    const sessionId = Date.now().toString();
+    
+    frontDeskSocket.emit('create_session', sessionId, newSession.name, newSession.type, newSession.duration);
+    
     setNewSession({ name: '', type: 'Practice', duration: 1800 })
+    
+    toast({
+      title: "Session Created",
+      description: `${newSession.name} has been created successfully`,
+    });
+    
+    // Disconnect after creating session
+    setTimeout(() => {
+      frontDeskSocket.disconnect();
+    }, 1000);
   }
 
   return (
