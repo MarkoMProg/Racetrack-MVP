@@ -58,7 +58,7 @@ A race management system built with React and Vite, designed to handle various a
 
 1. Clone the repository:
 ```bash
-git clone https://github.com/yourusername/racetrack.git
+git clone https://gitea.kood.tech/glugo/racetrack
 cd racetrack
 ```
 

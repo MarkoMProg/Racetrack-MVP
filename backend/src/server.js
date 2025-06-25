@@ -66,7 +66,7 @@ frontDesk.on('connection', async (socket) => {
   socket.emit('sessions', await saveState.getAllSessions());
 
   // Create new session
-  socket.on('create_session', async (sessionId, sessionName) => {
+  socket.on('create_session', async (sessionId, sessionName, sessionType, duration) => {
     try {
       // Check if session name already exists by iterating through Map values
       const existingSession = Array.from(saveState.sessions.values())
@@ -76,7 +76,7 @@ frontDesk.on('connection', async (socket) => {
         throw new Error("Session with this name already exists");
       }
       
-      const newSession = new RaceSession(sessionId, sessionName);
+      const newSession = new RaceSession(sessionId, sessionName, sessionType, duration);
       await saveState.saveSession(newSession);
       frontDesk.emit('sessions', await saveState.getAllSessions());
       lapLineTracker.emit('sessions', await saveState.getAllSessions());
@@ -84,17 +84,47 @@ frontDesk.on('connection', async (socket) => {
       if (nextSession) {
         nextRace.emit('update_next_race', nextSession);
       }
+      // Also emit to race control for real-time updates
+      raceControl.emit('sessions', await saveState.getAllSessions());
     } catch (error) {
       socket.emit('error', { message: error.message });
     }
   });
 
- 
-  socket.on('add_driver', async ({ sessionId, driverName }) => {
+  socket.on('update_session', async ({ sessionId, sessionName, sessionType, duration }) => {
+    try {
+      const session = saveState.sessions.get(sessionId);
+      if (!session) {
+        throw new Error("Session not found");
+      }
+      
+      // Check if the new name conflicts with other sessions
+      const existingSession = Array.from(saveState.sessions.values())
+        .find(s => s.sessionName === sessionName && s.sessionId !== sessionId);
+      
+      if (existingSession) {
+        throw new Error("Session with this name already exists");
+      }
+      
+      session.updateSession(sessionName, sessionType, duration);
+      await saveState.saveSession(session);
+      frontDesk.emit('sessions', await saveState.getAllSessions());
+      const nextSession = saveState.getNextRaceSession();
+      if (nextSession) {
+        nextRace.emit('update_next_race', nextSession);
+      }
+      // Also emit to race control for real-time updates
+      raceControl.emit('sessions', await saveState.getAllSessions());
+    } catch (error) {
+      socket.emit('error', { message: error.message });
+    }
+  });
+
+  socket.on('add_driver', async ({ sessionId, driverName, carNumber }) => {
     try {
       const session = saveState.sessions.get(sessionId);
       if (session) {
-        const carNumber = session.addDriver(driverName);
+        const assignedCarNumber = session.addDriver(driverName, carNumber);
         await saveState.saveSession(session);
         frontDesk.emit('sessions', await saveState.getAllSessions());
         lapLineTracker.emit('sessions', await saveState.getAllSessions());
@@ -102,13 +132,14 @@ frontDesk.on('connection', async (socket) => {
         if (nextSession) {
           nextRace.emit('update_next_race', nextSession);
         }
+        // Also emit to race control for real-time updates
+        raceControl.emit('sessions', await saveState.getAllSessions());
       }
     } catch (error) {
       socket.emit('error', { message: error.message });
     }
   });
 
- 
   socket.on('remove_driver', async ({ sessionId, driverName }) => {
     try {
       const session = saveState.sessions.get(sessionId);
@@ -121,6 +152,27 @@ frontDesk.on('connection', async (socket) => {
         if (nextSession) {
           nextRace.emit('update_next_race', nextSession);
         }
+        // Also emit to race control for real-time updates
+        raceControl.emit('sessions', await saveState.getAllSessions());
+      }
+    } catch (error) {
+      socket.emit('error', { message: error.message });
+    }
+  });
+
+  socket.on('edit_driver', async ({ sessionId, oldDriverName, newDriverName, newCarNumber }) => {
+    try {
+      const session = saveState.sessions.get(sessionId);
+      if (session) {
+        session.editDriver(oldDriverName, newDriverName, newCarNumber);
+        await saveState.saveSession(session);
+        frontDesk.emit('sessions', await saveState.getAllSessions());
+        const nextSession = saveState.getNextRaceSession();
+        if (nextSession) {
+          nextRace.emit('update_next_race', nextSession);
+        }
+        // Also emit to race control for real-time updates
+        raceControl.emit('sessions', await saveState.getAllSessions());
       }
     } catch (error) {
       socket.emit('error', { message: error.message });
@@ -137,6 +189,8 @@ frontDesk.on('connection', async (socket) => {
     }else{
       nextRace.emit('update_next_race', null);
     }
+    // Also emit to race control for real-time updates
+    raceControl.emit('sessions', await saveState.getAllSessions());
   });
 
   socket.on('set_current_race', async (sessionId) => {
@@ -149,6 +203,8 @@ frontDesk.on('connection', async (socket) => {
         if (nextSession) {
           nextRace.emit('update_next_race', nextSession);
         }
+        // Also emit to race control for real-time updates
+        raceControl.emit('sessions', await saveState.getAllSessions());
       } else {
         socket.emit('error', { message: 'Session not found' });
       }
@@ -163,6 +219,79 @@ frontDesk.on('connection', async (socket) => {
 });
 
 raceControl.on('connection', async (socket)=>{
+
+ // Start race
+ /*
+ socket.on('start_race', async ({ sessionId, duration }) => {
+  try {
+    // Clear previous timer if exists
+    if (raceTimer) {
+      raceTimer();
+      raceTimer = null;
+    }
+
+    // Set current session
+    const success = await saveState.setCurrentSession(sessionId);
+    if (!success) {
+      throw new Error('Session not found');
+    }
+
+    // Start a new timer
+    const raceDuration = process.env.NODE_ENV === 'production' ? 10 : 2; // 10 min for production, 2 min for development
+
+    raceTimer = startTimer(
+      raceDuration,
+      (remainingTime) => {
+        // Send timer updates
+        raceControl.emit('race_tick', remainingTime);
+      },
+      async () => {
+        // Race ended
+        raceControl.emit('race_ended');
+        
+        // Save final state
+        const session = saveState.sessions.get(sessionId);
+        if (session) {
+          await saveState.saveSession(session);
+        }
+        
+        raceTimer = null;
+      }
+    );
+
+    // Notify clients that race has started
+    raceControl.emit('race_started', { sessionId, duration });
+    
+  } catch (error) {
+    socket.emit('error', { message: error.message });
+  }
+    });
+
+*/
+  // Finish race
+  /*
+  socket.on('finish_race', async (sessionId) => {
+    try {
+      if (raceTimer) {
+        raceTimer();
+        raceTimer = null;
+      }
+      raceControl.emit('race_ended');
+      const session = saveState.sessions.get(sessionId);
+      if (session) {
+        session.deactivateRace();
+        await saveState.saveSession(session);
+
+        const nextSession = saveState.getNextRaceSession();
+        if (nextSession) {
+          nextRace.emit('update_next_race', nextSession);
+        }
+      }
+    } catch (error) {
+      socket.emit('error', { message: error.message });
+    }
+  });
+  */
 
   // ###################### Fred ##########################
 

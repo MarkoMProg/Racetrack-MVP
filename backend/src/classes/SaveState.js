@@ -21,7 +21,12 @@ class SaveState {
             
             // Convert array back to Map of RaceSession instances
             jsonData.sessions.forEach(sessionData => {
-                const session = new RaceSession(sessionData.sessionId, sessionData.sessionName);
+                const session = new RaceSession(
+                    sessionData.sessionId, 
+                    sessionData.sessionName,
+                    sessionData.sessionType || 'Practice',
+                    sessionData.duration || 1800
+                );
                 
                 // Restore drivers
                 sessionData.drivers.forEach(driver => {
@@ -93,7 +98,11 @@ class SaveState {
     }
 
     getAllSessions() {
-        return Array.from(this.sessions.values()).map(session => session.toJSON());
+        return Array.from(this.sessions.values()).map(session => {
+            const sessionData = session.toJSON();
+            sessionData.isCurrent = session.sessionId === this.currentSessionId;
+            return sessionData;
+        });
     }
     // ########### Freds addition ########################
     getFirstSession() {
