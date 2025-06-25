@@ -98,7 +98,11 @@ class SaveState {
     }
 
     getAllSessions() {
-        return Array.from(this.sessions.values()).map(session => session.toJSON());
+        return Array.from(this.sessions.values()).map(session => {
+            const sessionData = session.toJSON();
+            sessionData.isCurrent = session.sessionId === this.currentSessionId;
+            return sessionData;
+        });
     }
     // ########### Freds addition ########################
     getFirstSession() {

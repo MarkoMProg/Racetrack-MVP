@@ -13,6 +13,30 @@
           "carNumber": 5,
           "laps": [],
           "fastestLap": null
+        },
+        {
+          "name": "dfsdfds",
+          "carNumber": 7,
+          "laps": [],
+          "fastestLap": null
+        },
+        {
+          "name": "poslocol",
+          "carNumber": 8,
+          "laps": [],
+          "fastestLap": null
+        },
+        {
+          "name": "soahlos",
+          "carNumber": 3,
+          "laps": [],
+          "fastestLap": null
+        },
+        {
+          "name": "sopcles",
+          "carNumber": 4,
+          "laps": [],
+          "fastestLap": null
         }
       ]
     },
@@ -23,9 +47,62 @@
       "duration": 1800,
       "flagColor": "red",
       "isRaceActive": "inactive",
-      "drivers": []
+      "drivers": [
+        {
+          "name": "chaco",
+          "carNumber": 1,
+          "laps": [],
+          "fastestLap": null
+        },
+        {
+          "name": "cacahaco",
+          "carNumber": 8,
+          "laps": [],
+          "fastestLap": null
+        },
+        {
+          "name": "codfiasop",
+          "carNumber": 3,
+          "laps": [],
+          "fastestLap": null
+        }
+      ]
+    },
+    {
+      "sessionId": "1750870403664",
+      "sessionName": "popolo",
+      "sessionType": "Practice",
+      "duration": 1800,
+      "flagColor": "red",
+      "isRaceActive": "inactive",
+      "drivers": [
+        {
+          "name": "fadsfa",
+          "carNumber": 1,
+          "laps": [],
+          "fastestLap": null
+        },
+        {
+          "name": "erdsfsd",
+          "carNumber": 4,
+          "laps": [],
+          "fastestLap": null
+        },
+        {
+          "name": "dfssdxcfre",
+          "carNumber": 7,
+          "laps": [],
+          "fastestLap": null
+        },
+        {
+          "name": "dfsdfefsd",
+          "carNumber": 8,
+          "laps": [],
+          "fastestLap": null
+        }
+      ]
     }
   ],
-  "currentSession": "1750867724432",
-  "lastUpdated": "2025-06-25T16:16:05.445Z"
+  "currentSession": "1750870403664",
+  "lastUpdated": "2025-06-25T16:58:56.280Z"
 }

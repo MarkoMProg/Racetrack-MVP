@@ -41,10 +41,17 @@ const FrontDesk = () => {
     // Listen for session updates
     socket.on('sessions', (newSessions) => {
       setSessions(newSessions);
-      setCurrentSession((prevSession) => {
-        if (!prevSession) return null;
-        return newSessions.find(s => s.sessionId === prevSession.sessionId) || null;
-      });
+      
+      // Find the current session based on the isCurrent flag from server
+      const currentSessionFromServer = newSessions.find(s => s.isCurrent);
+      if (currentSessionFromServer) {
+        setCurrentSession(currentSessionFromServer);
+      } else if (newSessions.length > 0) {
+        // Fallback to first session if no current session is set
+        setCurrentSession(newSessions[0]);
+      } else {
+        setCurrentSession(null);
+      }
     });
 
     // Listen for errors
@@ -226,11 +233,11 @@ const FrontDesk = () => {
 
   const handleSetCurrentSession = (sessionId) => {
     socket?.emit('set_current_race', sessionId);
-    // Find the session in the current sessions list and set it as current
-    const session = sessions.find(s => s.sessionId === sessionId);
-    if (session) {
-      setCurrentSession(session);
-    }
+    
+    toast({
+      title: "Session Set",
+      description: "Current session has been updated",
+    });
   };
 
   const handleUpdateSession = (e) => {
