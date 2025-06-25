@@ -12,7 +12,6 @@ function RaceControl() {
   
   // Local state
   const [sessions, setSessions] = useState([])
-  const [currentSession, setCurrentSession] = useState(null)
   const [currentFlag, setCurrentFlag] = useState('green')
   const [isRaceActive, setIsRaceActive] = useState(false)
   /*
@@ -54,22 +53,8 @@ function RaceControl() {
     socketRef.current.on('sessions', (sessionsData) => {
       setSessions(sessionsData)
       if (sessionsData.length > 0) {
-        // Find the current session based on the isCurrent flag from server
-        const currentSessionFromServer = sessionsData.find(s => s.isCurrent);
-        if (currentSessionFromServer) {
-          setCurrentSession(currentSessionFromServer);
-          setCurrentFlag(currentSessionFromServer.flagColor);
-          setIsRaceActive(currentSessionFromServer.isRaceActive === 'active');
-        } else {
-          // Fallback to first session if no current session is set
-          setCurrentSession(sessionsData[0]);
-          setCurrentFlag(sessionsData[0]?.flagColor || 'green');
-          setIsRaceActive(false);
-        }
-      } else {
-        setCurrentSession(null);
-        setCurrentFlag('green');
-        setIsRaceActive(false);
+        setCurrentFlag(sessionsData[0].flagColor)
+        setIsRaceActive(sessionsData[0].isRaceActive === 'active')
       }
     })
     
@@ -133,22 +118,6 @@ function RaceControl() {
     })
   }
 
-  const handleSetCurrentSession = (sessionId) => {
-    // Connect to front-desk namespace to set current session
-    const frontDeskSocket = io('http://localhost:5001/front-desk');
-    frontDeskSocket.emit('set_current_race', sessionId);
-    
-    toast({
-      title: "Session Set",
-      description: "Current session has been updated",
-    });
-    
-    // Disconnect after setting session
-    setTimeout(() => {
-      frontDeskSocket.disconnect();
-    }, 1000);
-  }
-
   const handleSetRaceMode = (mode) => {
     setRaceMode(mode)
   }
@@ -200,32 +169,8 @@ function RaceControl() {
   // Handle session creation
   const handleCreateSession = (e) => {
     e.preventDefault()
-    if (!newSession.name.trim()) {
-      toast({
-        title: "Error",
-        description: "Session name cannot be empty",
-        variant: "destructive"
-      });
-      return;
-    }
-    
-    // Connect to front-desk namespace to create session
-    const frontDeskSocket = io('http://localhost:5001/front-desk');
-    const sessionId = Date.now().toString();
-    
-    frontDeskSocket.emit('create_session', sessionId, newSession.name, newSession.type, newSession.duration);
-    
+    createSession(newSession)
     setNewSession({ name: '', type: 'Practice', duration: 1800 })
-    
-    toast({
-      title: "Session Created",
-      description: `${newSession.name} has been created successfully`,
-    });
-    
-    // Disconnect after creating session
-    setTimeout(() => {
-      frontDeskSocket.disconnect();
-    }, 1000);
   }
 */
   return (
@@ -356,32 +301,18 @@ function RaceControl() {
                 <span className="font-medium">Current Flag</span>
                 <span className="capitalize font-semibold">{currentFlag}</span>
               </div>
-              {currentSession && (
-                <>
-                  <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
-                    <span className="font-medium">Current Session</span>
-                    <span className="font-semibold">{currentSession.sessionName}</span>
-                  </div>
-                  <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
-                    <span className="font-medium">Session Type</span>
-                    <span className="font-semibold">{currentSession.sessionType || 'Practice'}</span>
-                  </div>
-                  <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
-                    <span className="font-medium">Duration</span>
-                    <span className="font-semibold">{Math.floor((currentSession.duration || 1800) / 60)} minutes</span>
-                  </div>
-                  <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
-                    <span className="font-medium">Drivers</span>
-                    <span className="font-semibold">{currentSession.drivers?.length || 0}</span>
-                  </div>
-                </>
-              )}
-              {!currentSession && (
-                <div className="text-center py-4 text-gray-500">
-                  <p>No session selected</p>
-                  <p className="text-sm">Select a session from the list below</p>
+              {/*{raceStatus.startTime && (
+                <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
+                  <span className="font-medium">Start Time</span>
+                  <span className="font-mono">{new Date(raceStatus.startTime).toLocaleString()}</span>
                 </div>
               )}
+              {raceStatus.endTime && (
+                <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
+                  <span className="font-medium">End Time</span>
+                  <span className="font-mono">{new Date(raceStatus.endTime).toLocaleString()}</span>
+                </div>
+              )}*/}
             </div>
           </CardContent>
         </Card>
@@ -435,74 +366,30 @@ function RaceControl() {
             </form>
 
             {/* Current and Next Sessions */}
+            {/*
             <div className="mt-8 space-y-4">
-              {/* Current Session Display */}
               {currentSession && (
-                <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg space-y-2">
-                  <h3 className="font-semibold text-lg text-blue-800">Current Session</h3>
+                <div className="p-4 bg-muted/50 rounded-lg space-y-2">
+                  <h3 className="font-semibold text-lg">Current Session</h3>
                   <div className="space-y-1 text-sm">
-                    <p><span className="font-medium">Name:</span> {currentSession.sessionName}</p>
-                    <p><span className="font-medium">Type:</span> {currentSession.sessionType || 'Practice'}</p>
-                    <p><span className="font-medium">Duration:</span> {Math.floor((currentSession.duration || 1800) / 60)} minutes</p>
-                    <p><span className="font-medium">Status:</span> 
-                      <span className={currentSession.isRaceActive === 'active' ? "text-green-600 font-semibold ml-1" : "text-gray-600 ml-1"}>
-                        {currentSession.isRaceActive === 'active' ? 'Active' : 'Inactive'}
-                      </span>
-                    </p>
-                    <p><span className="font-medium">Drivers:</span> {currentSession.drivers?.length || 0}</p>
+                    <p><span className="font-medium">Name:</span> {currentSession.name}</p>
+                    <p><span className="font-medium">Type:</span> {currentSession.type}</p>
+                    <p><span className="font-medium">Duration:</span> {currentSession.duration} seconds</p>
                   </div>
                 </div>
               )}
-
-              {/* All Sessions List */}
-              {sessions.length > 0 && (
-                <div className="space-y-2">
-                  <h3 className="font-semibold text-lg">All Sessions</h3>
-                  <div className="space-y-2 max-h-60 overflow-y-auto">
-                    {sessions.map((session) => (
-                      <div
-                        key={session.sessionId}
-                        className={`p-3 rounded-lg border ${
-                          session.sessionId === currentSession?.sessionId
-                            ? 'bg-blue-50 border-blue-200'
-                            : 'bg-gray-50 border-gray-200'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between">
-                          <div className="flex-1">
-                            <h4 className="font-medium text-sm">{session.sessionName}</h4>
-                            <p className="text-xs text-gray-600">
-                              {session.sessionType || 'Practice'} • {Math.floor((session.duration || 1800) / 60)} min • {session.drivers?.length || 0} drivers
-                            </p>
-                            {session.sessionId === currentSession?.sessionId && (
-                              <p className="text-xs text-blue-600 font-medium mt-1">✓ Current Session</p>
-                            )}
-                          </div>
-                          {session.sessionId !== currentSession?.sessionId && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleSetCurrentSession(session.sessionId)}
-                              className="text-xs"
-                            >
-                              Set Current
-                            </Button>
-                          )}
-                        </div>
-                      </div>
-                    ))}
+              {nextSession && (
+                <div className="p-4 bg-muted/50 rounded-lg space-y-2">
+                  <h3 className="font-semibold text-lg">Next Session</h3>
+                  <div className="space-y-1 text-sm">
+                    <p><span className="font-medium">Name:</span> {nextSession.name}</p>
+                    <p><span className="font-medium">Type:</span> {nextSession.type}</p>
+                    <p><span className="font-medium">Duration:</span> {nextSession.duration} seconds</p>
                   </div>
-                </div>
-              )}
-
-              {sessions.length === 0 && (
-                <div className="text-center py-8 text-gray-500">
-                  <p>No sessions created yet</p>
-                  <p className="text-sm">Create a session to get started</p>
                 </div>
               )}
             </div>
-            */}
+            
           </CardContent>
         </Card>
         */}

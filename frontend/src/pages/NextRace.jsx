@@ -168,7 +168,7 @@ function NextRace() {
           </Table>
         </CardContent>
       </Card>
-
+ 
       
     </div>
   )
