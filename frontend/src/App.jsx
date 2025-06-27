@@ -1,113 +1,77 @@
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
-import { useEffect } from 'react'
-import useMockStore from './store/mockStore'
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
+import useAuthStore from './store/authStore'
 import Layout from './components/Layout'
+import ProtectedRoute from './components/ProtectedRoute'
+import Dashboard from './pages/Dashboard'
 import FrontDesk from './pages/FrontDesk'
 import RaceControl from './pages/RaceControl'
 import LapLineTracker from './pages/LapLineTracker'
 import LeaderBoard from './pages/LeaderBoard'
-import RaceFlags from './pages/RaceFlags'
 import NextRace from './pages/NextRace'
 import RaceCountdown from './pages/RaceCountdown'
-import Dashboard from './pages/Dashboard'
+import RaceFlags from './pages/RaceFlags'
 import Settings from './pages/Settings'
-import AccessKeyForm from './components/AccessKeyForm'
-import RoleBasedRedirect from './components/RoleBasedRedirect'
-import ProtectedRoute from './components/ProtectedRoute'
-import { Toaster } from './components/ui/toaster'
 
 function App() {
-  const { isAuthenticated, userRole } = useMockStore()
-
-  useEffect(() => {
-    // Cleanup function
-    return () => {
-      console.log('App component unmounting');
-    };
-  }, []);
-
-  if (!isAuthenticated) {
-    return <AccessKeyForm />
-  }
-
   return (
     <Router>
-      <Routes>
-        {/* Public route */}
-        <Route path="/login" element={
-          isAuthenticated ? <Navigate to="/" replace /> : <AccessKeyForm />
-        } />
-
-        {/* Protected routes */}
-        <Route element={<Layout />}>
-          {/* Role-based redirect */}
-          <Route index element={<RoleBasedRedirect />} />
-          
-          {/* Dashboard route (Admin only) */}
-          <Route path="dashboard" element={
-            <ProtectedRoute allowedRoles={['Admin']}>
+      <div className="App">
+        <Routes>
+          {/* Dashboard on base route - no authentication required */}
+          <Route path="/" element={
+            <Layout>
               <Dashboard />
+            </Layout>
+          } />
+
+          {/* Public routes - no authentication required */}
+          <Route path="/leader-board" element={<LeaderBoard />} />
+          <Route path="/next-race" element={<NextRace />} />
+          <Route path="/race-countdown" element={<RaceCountdown />} />
+          <Route path="/race-flags" element={<RaceFlags />} />
+
+          {/* Protected routes - require authentication */}
+          <Route path="/dashboard" element={
+            <ProtectedRoute>
+              <Layout>
+                <Dashboard />
+              </Layout>
             </ProtectedRoute>
           } />
 
-          {/* Front Desk routes */}
-          <Route path="front-desk" element={
-            <ProtectedRoute allowedRoles={['Front Desk', 'Admin']}>
-              <FrontDesk />
+          <Route path="/front-desk" element={
+            <ProtectedRoute>
+              <Layout>
+                <FrontDesk />
+              </Layout>
             </ProtectedRoute>
           } />
 
-          {/* Lap Tracker routes */}
-          <Route path="lap-tracker" element={
-            <ProtectedRoute allowedRoles={['Lap Tracker', 'Admin']}>
-              <LapLineTracker />
+          <Route path="/race-control" element={
+            <ProtectedRoute>
+              <Layout>
+                <RaceControl />
+              </Layout>
             </ProtectedRoute>
           } />
 
-          {/* Display routes */}
-          <Route path="display" element={
-            <ProtectedRoute allowedRoles={['Display', 'Admin']}>
-              <LeaderBoard />
+          <Route path="/lap-line-tracker" element={
+            <ProtectedRoute>
+              <Layout>
+                <LapLineTracker />
+              </Layout>
             </ProtectedRoute>
           } />
 
-          {/* Race Control routes */}
-          <Route path="race-control" element={
-            <ProtectedRoute allowedRoles={['Race Control', 'Admin']}>
-              <RaceControl />
+          <Route path="/settings" element={
+            <ProtectedRoute>
+              <Layout>
+                <Settings />
+              </Layout>
             </ProtectedRoute>
           } />
-
-          {/* Race Flags route */}
-          <Route path="race-flags" element={
-            <ProtectedRoute allowedRoles={['Race Control', 'Admin', 'Display']}>
-              <RaceFlags />
-            </ProtectedRoute>
-          } />
-
-          {/* Next Race route */}
-          <Route path="next-race" element={
-            <ProtectedRoute allowedRoles={['Front Desk', 'Admin', 'Display']}>
-              <NextRace />
-            </ProtectedRoute>
-          } />
-
-          {/* Race Countdown route */}
-          <Route path="race-countdown" element={
-            <ProtectedRoute allowedRoles={['Race Control', 'Admin', 'Display']}>
-              <RaceCountdown />
-            </ProtectedRoute>
-          } />
-
-          {/* Settings route (Admin only) */}
-          <Route path="settings" element={
-            <ProtectedRoute allowedRoles={['Admin']}>
-              <Settings />
-            </ProtectedRoute>
-          } />
-        </Route>
-      </Routes>
-      <Toaster />
+        </Routes>
+      </div>
     </Router>
   )
 }

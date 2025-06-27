@@ -1,21 +1,25 @@
-import { useState } from 'react';
-import useMockStore from '../store/mockStore';
-import { ROLES } from '../utils/lib';
+import { useState, useEffect } from 'react';
+import useAuthStore from '../store/authStore';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
 import { useToast } from '../hooks/use-toast';
 import { Alert, AlertDescription, AlertTitle } from '../components/ui/alert';
 import { AlertTriangle } from 'lucide-react';
+import { Label } from '../components/ui/label';
+import { Trash2, Plus, Save } from 'lucide-react';
+import SERVER_CONFIG from '../config';
 
 export default function Settings() {
-  const { userRole, accessKeys, updateAccessKey, deleteAccessKey } = useMockStore();
+  const { userRole } = useAuthStore();
   const [editingKey, setEditingKey] = useState(null);
   const [newKey, setNewKey] = useState('');
+  const [accessKeys, setAccessKeys] = useState({});
+  const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
 
   // Only allow admin access
-  if (userRole !== ROLES.ADMIN) {
+  if (userRole !== 'Admin') {
     return (
       <div className="p-4">
         <h1 className="text-2xl font-bold mb-4">Access Denied</h1>
@@ -24,12 +28,54 @@ export default function Settings() {
     );
   }
 
+  // Fetch access keys from backend
+  useEffect(() => {
+    const fetchAccessKeys = async () => {
+      try {
+        const response = await fetch(`${SERVER_CONFIG.getServerUrl()}/api/auth/keys`, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+        });
+        
+        if (response.ok) {
+          const data = await response.json();
+          setAccessKeys(data.keys || {});
+        } else {
+          // Fallback to default keys if API not available
+          setAccessKeys({
+            'admin123': 'Admin',
+            'race123': 'Race Control',
+            'desk123': 'Front Desk',
+            'lap123': 'Lap Tracker',
+            'display123': 'Display'
+          });
+        }
+      } catch (error) {
+        console.error('Failed to fetch access keys:', error);
+        // Fallback to default keys
+        setAccessKeys({
+          'admin123': 'Admin',
+          'race123': 'Race Control',
+          'desk123': 'Front Desk',
+          'lap123': 'Lap Tracker',
+          'display123': 'Display'
+        });
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchAccessKeys();
+  }, []);
+
   const handleEdit = (key, role) => {
     setEditingKey(key);
     setNewKey(key);
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!newKey.trim()) {
       toast({
         variant: "destructive",
@@ -48,14 +94,39 @@ export default function Settings() {
       return;
     }
 
-    const success = updateAccessKey(editingKey, newKey);
-    if (success) {
-      setEditingKey(null);
-      toast({
-        title: "Success",
-        description: "Access key updated successfully",
+    try {
+      const response = await fetch(`${SERVER_CONFIG.getServerUrl()}/api/auth/keys`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          oldKey: editingKey,
+          newKey: newKey,
+          role: accessKeys[editingKey]
+        }),
       });
-    } else {
+
+      if (response.ok) {
+        setAccessKeys(prev => {
+          const updated = { ...prev };
+          delete updated[editingKey];
+          updated[newKey] = prev[editingKey];
+          return updated;
+        });
+        setEditingKey(null);
+        toast({
+          title: "Success",
+          description: "Access key updated successfully",
+        });
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: "Failed to update access key",
+        });
+      }
+    } catch (error) {
       toast({
         variant: "destructive",
         title: "Error",
@@ -69,7 +140,7 @@ export default function Settings() {
     setNewKey('');
   };
 
-  const handleDelete = (key) => {
+  const handleDelete = async (key) => {
     if (key === 'admin123') {
       toast({
         variant: "destructive",
@@ -79,13 +150,33 @@ export default function Settings() {
       return;
     }
 
-    const success = deleteAccessKey(key);
-    if (success) {
-      toast({
-        title: "Success",
-        description: "Access key deleted successfully",
+    try {
+      const response = await fetch(`${SERVER_CONFIG.getServerUrl()}/api/auth/keys`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ key }),
       });
-    } else {
+
+      if (response.ok) {
+        setAccessKeys(prev => {
+          const updated = { ...prev };
+          delete updated[key];
+          return updated;
+        });
+        toast({
+          title: "Success",
+          description: "Access key deleted successfully",
+        });
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: "Failed to delete access key",
+        });
+      }
+    } catch (error) {
       toast({
         variant: "destructive",
         title: "Error",
@@ -93,6 +184,14 @@ export default function Settings() {
       });
     }
   };
+
+  if (isLoading) {
+    return (
+      <div className="p-4">
+        <h1 className="text-2xl font-bold mb-4">Loading...</h1>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

@@ -1,8 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Play, Pause, RotateCcw, Maximize2 } from 'lucide-react';
 import { io } from 'socket.io-client'
-
-
+import SERVER_CONFIG from '../config'
 
 export default function RaceCountdown() {
   const containerRef = useRef(null);
@@ -13,7 +12,7 @@ export default function RaceCountdown() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   useEffect(() => {
   // Connect to race control namespace
-    const socket = io('http://localhost:5001/race-control');
+    const socket = io(`${SERVER_CONFIG.getServerUrl()}/race-control`);
     
     // Cleanup on unmount
     return () => {
@@ -21,7 +20,7 @@ export default function RaceCountdown() {
     };
   }, []);
   useEffect(() => {
-    const socket = io('http://localhost:5001/race-control');
+    const socket = io(`${SERVER_CONFIG.getServerUrl()}/race-control`);
     
     // Listen for timer updates
     socket.on('race_tick', (remainingTime) => {

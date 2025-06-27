@@ -1,33 +1,41 @@
-import { Navigate, useLocation } from 'react-router-dom';
-import useMockStore from '../store/mockStore';
-import { ROLE_PERMISSIONS } from '../utils/lib';
+import useAuthStore from '../store/authStore';
+import AccessKeyForm from './AccessKeyForm';
 
-export default function ProtectedRoute({ children, allowedRoles }) {
-  const { userRole } = useMockStore();
-  const location = useLocation();
-  const currentPath = location.pathname;
+export default function ProtectedRoute({ children, requiredRole = null }) {
+  const { isAuthenticated, userRole, hasPermission } = useAuthStore();
   
-  // Debug logging
-  console.log('ProtectedRoute:', {
-    userRole,
-    currentPath,
-    allowedRoles,
-    hasPermission: allowedRoles?.includes(userRole)
-  });
+  // If not authenticated, show login form
+  if (!isAuthenticated) {
+    return <AccessKeyForm />;
+  }
 
-  // If no specific roles are required, allow access
-  if (!allowedRoles) {
-    return children;
+  // If role is required, check if user has the required role
+  if (requiredRole && userRole !== requiredRole) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-foreground mb-2">Access Denied</h1>
+          <p className="text-muted-foreground">
+            You don't have permission to access this page.
+          </p>
+        </div>
+      </div>
+    );
   }
-  
-  // If allowedRoles is specified, check if the user's role is allowed
-  if (!allowedRoles.includes(userRole)) {
-    console.log('Access denied: Role not allowed');
-    // Redirect to the first allowed route for the user's role
-    const allowedRoutes = ROLE_PERMISSIONS[userRole] || [];
-    const defaultRoute = allowedRoutes[0] || '/front-desk';
-    return <Navigate to={defaultRoute} replace />;
+
+  // If route requires specific permission, check it
+  if (!hasPermission(window.location.pathname)) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-foreground mb-2">Access Denied</h1>
+          <p className="text-muted-foreground">
+            You don't have permission to access this page.
+          </p>
+        </div>
+      </div>
+    );
   }
-  
+
   return children;
 } 

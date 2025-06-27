@@ -2,26 +2,77 @@ import { useEffect, useState, useRef } from 'react'
 import { formatTime, formatLapTime } from '../utils/lib'
 import FullscreenButton from '../components/FullscreenButton'
 import { Trophy, Timer, AlertCircle } from 'lucide-react'
-import useMockStore from '../store/mockStore'
-import { mockDrivers, mockLapTimes } from '../data/mockData'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card'
+import { Badge } from '../components/ui/badge'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table'
+import { io } from 'socket.io-client'
+import SERVER_CONFIG from '../config'
 
 export default function LeaderBoard() {
   const containerRef = useRef(null)
-  const {
-    currentSession,
-    timeRemaining,
-    drivers,
-    raceMode
-  } = useMockStore()
+  const [currentSession, setCurrentSession] = useState(null)
+  const [drivers, setDrivers] = useState([])
+  const [raceMode, setRaceMode] = useState('safe')
+  const [timeRemaining, setTimeRemaining] = useState(0)
+  const [error, setError] = useState(null)
+  const socketRef = useRef(null)
 
   // Local state for sorted drivers
   const [sortedDrivers, setSortedDrivers] = useState([])
 
   useEffect(() => {
+    // Connect to leader-board namespace
+    socketRef.current = io(`${SERVER_CONFIG.getServerUrl()}/leader-board`, {
+      path: '/socket.io',
+      reconnection: true,
+      reconnectionAttempts: 5,
+      reconnectionDelay: 1000,
+    });
+
+    // Listen for session updates
+    socketRef.current.on('session_update', (sessionData) => {
+      console.log('LeaderBoard received session update:', sessionData);
+      setCurrentSession(sessionData);
+      if (sessionData?.drivers) {
+        setDrivers(sessionData.drivers);
+      }
+    });
+
+    // Listen for race mode updates
+    socketRef.current.on('race_mode_update', ({ mode }) => {
+      console.log('LeaderBoard received race mode update:', mode);
+      setRaceMode(mode);
+    });
+
+    // Listen for time remaining updates
+    socketRef.current.on('time_remaining_update', ({ timeRemaining }) => {
+      console.log('LeaderBoard received time update:', timeRemaining);
+      setTimeRemaining(timeRemaining);
+    });
+
+    // Listen for errors
+    socketRef.current.on('error', ({ message }) => {
+      console.error('LeaderBoard error:', message);
+      setError(message);
+      setTimeout(() => setError(null), 5000);
+    });
+
+    // Request initial session data
+    socketRef.current.emit('get_current_session');
+
+    // Cleanup on unmount
+    return () => {
+      if (socketRef.current) {
+        socketRef.current.disconnect();
+      }
+    };
+  }, []);
+
+  useEffect(() => {
     // Sort drivers by best lap time
     const sorted = [...drivers].sort((a, b) => {
-      const timeA = a.bestLap || Infinity
-      const timeB = b.bestLap || Infinity
+      const timeA = a.fastestLap || Infinity
+      const timeB = b.fastestLap || Infinity
       return timeA - timeB
     })
 
@@ -30,51 +81,65 @@ export default function LeaderBoard() {
 
   if (!currentSession) {
     return (
-      <div className="p-4">
-        <h1 className="text-2xl font-bold mb-4">Leaderboard</h1>
-        <p className="text-gray-600">No active session</p>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+        <div className="space-y-1">
+          <h1 className="text-3xl font-semibold tracking-tight">Leader Board</h1>
+          <p className="text-muted-foreground">No active session</p>
+        </div>
       </div>
     )
   }
 
   return (
-    <div ref={containerRef} className="min-h-screen bg-gray-50">
+    <div ref={containerRef} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       <FullscreenButton containerRef={containerRef} />
 
       {/* Header */}
-      <header className="bg-white border-b">
-        <div className="mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex h-16 items-center justify-between">
-            <h1 className="text-2xl font-semibold">Leader Board</h1>
-            <div className="text-sm text-gray-500">{currentSession.name || 'No active session'}</div>
-          </div>
-        </div>
-      </header>
+      <div className="space-y-1">
+        <h1 className="text-3xl font-semibold tracking-tight">Leader Board</h1>
+        <p className="text-muted-foreground">
+          Live race positions and lap times
+        </p>
+      </div>
 
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
-        {/* Race Status */}
-        <div className="mb-8 grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+      {/* Error Display */}
+      {error && (
+        <Card className="border-red-200 bg-red-50">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-2 text-red-700">
+              <AlertCircle className="h-4 w-4" />
+              <span>{error}</span>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Race Status */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Card className="shadow-sm">
+          <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-gray-500">Time Remaining</p>
+                <p className="text-sm text-muted-foreground">Time Remaining</p>
                 <p className="text-2xl font-mono font-bold mt-1">{formatTime(timeRemaining)}</p>
               </div>
               <div className="h-12 w-12 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center">
                 <Timer className="h-6 w-6" />
               </div>
             </div>
-          </div>
+          </CardContent>
+        </Card>
 
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+        <Card className="shadow-sm">
+          <CardContent className="p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-gray-500">Race Mode</p>
+                <p className="text-sm text-muted-foreground">Race Mode</p>
                 <p className={`text-lg font-semibold mt-1 ${
                   raceMode === 'safe' ? 'text-green-600' :
                   raceMode === 'hazard' ? 'text-yellow-600' :
                   raceMode === 'danger' ? 'text-red-600' :
-                  'text-gray-900'
+                  'text-foreground'
                 }`}>
                   {raceMode.toUpperCase()}
                 </p>
@@ -83,71 +148,65 @@ export default function LeaderBoard() {
                 raceMode === 'safe' ? 'bg-green-100 text-green-600' :
                 raceMode === 'hazard' ? 'bg-yellow-100 text-yellow-600' :
                 raceMode === 'danger' ? 'bg-red-100 text-red-600' :
-                'bg-gray-100 text-gray-600'
+                'bg-muted text-muted-foreground'
               }`}>
                 <Trophy className="h-6 w-6" />
               </div>
             </div>
-          </div>
-        </div>
-
-        {/* Leaderboard Table */}
-        <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
-          <div className="p-6">
-            <div className="flex justify-between items-center mb-6">
-              <div>
-                <h2 className="text-lg font-semibold">Race Standings</h2>
-                <p className="text-sm text-gray-500 mt-1">Live race positions and lap times</p>
-              </div>
-              <div className="text-sm text-gray-500">{drivers.length} Drivers</div>
-            </div>
-
-            {drivers.length > 0 ? (
-              <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-gray-200">
-                  <thead>
-                    <tr className="bg-gray-50">
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Position</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Car #</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Driver</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Best Lap</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Laps</th>
-                    </tr>
-                  </thead>
-                  <tbody className="bg-white divide-y divide-gray-200">
-                    {sortedDrivers.map((driver, index) => (
-                      <tr key={driver.id} className="hover:bg-gray-50">
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                          {index + 1}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="h-8 w-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-sm font-medium">
-                            {driver.carNumber}
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                          {driver.name}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                          {driver.bestLap || '--.---'}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                          {driver.lapsCompleted || 0}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <div className="text-center py-12">
-                <Trophy className="h-12 w-12 mx-auto mb-3 text-gray-400" />
-                <p className="text-gray-500">No drivers registered yet</p>
-              </div>
-            )}
-          </div>
-        </div>
+          </CardContent>
+        </Card>
       </div>
+
+      {/* Leaderboard Table */}
+      <Card className="shadow-sm">
+        <CardHeader className="space-y-1">
+          <CardTitle className="text-xl">Race Standings</CardTitle>
+          <CardDescription>Live race positions and lap times</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {drivers.length > 0 ? (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Position</TableHead>
+                  <TableHead>Car #</TableHead>
+                  <TableHead>Driver</TableHead>
+                  <TableHead>Best Lap</TableHead>
+                  <TableHead>Laps</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {sortedDrivers.map((driver, index) => (
+                  <TableRow key={driver.name}>
+                    <TableCell className="font-medium">
+                      {index + 1}
+                    </TableCell>
+                    <TableCell>
+                      <div className="h-8 w-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-sm font-medium">
+                        {driver.carNumber}
+                      </div>
+                    </TableCell>
+                    <TableCell className="font-medium">
+                      {driver.name}
+                    </TableCell>
+                    <TableCell>
+                      {driver.fastestLap ? `${driver.fastestLap.toFixed(3)}s` : '--.---'}
+                    </TableCell>
+                    <TableCell>
+                      {driver.laps ? driver.laps.length : 0}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          ) : (
+            <div className="text-center py-12">
+              <Trophy className="h-12 w-12 mx-auto mb-3 text-muted-foreground" />
+              <p className="text-muted-foreground">No drivers registered yet</p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   )
 } 

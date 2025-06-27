@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Maximize2 } from 'lucide-react'
 import io from 'socket.io-client'
+import SERVER_CONFIG from '../config'
 
 export default function RaceFlags() {
   const containerRef = useRef(null)
@@ -9,7 +10,7 @@ export default function RaceFlags() {
   
   useEffect(() => {
     // Connect to race control namespace
-    socketRef.current = io('http://localhost:5001/race-control')
+    socketRef.current = io(`${SERVER_CONFIG.getServerUrl()}/race-control`)
     
     // Get initial flag color
     socketRef.current.emit('get_first_session_flag_color')

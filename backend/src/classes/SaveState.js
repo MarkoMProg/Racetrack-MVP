@@ -104,6 +104,18 @@ class SaveState {
             return sessionData;
         });
     }
+
+    // Get sessions that are NOT marked as safe (green flag) for Front Desk
+    getFrontDeskSessions() {
+        return Array.from(this.sessions.values())
+            .filter(session => session.flagColor !== "green")
+            .map(session => {
+                const sessionData = session.toJSON();
+                sessionData.isCurrent = session.sessionId === this.currentSessionId;
+                return sessionData;
+            });
+    }
+
     // ########### Freds addition ########################
     getFirstSession() {
         const sessionsArray = Array.from(this.sessions.values());
@@ -113,6 +125,15 @@ class SaveState {
     async deleteFirstSessionIfActive() {
         const firstSession = this.getFirstSession();
         if (firstSession && firstSession.canBeDeleted()) {
+            await this.removeSession(firstSession.sessionId);
+            return true;
+        }
+        return false;
+    }
+
+    async removeFirstSession() {
+        const firstSession = this.getFirstSession();
+        if (firstSession) {
             await this.removeSession(firstSession.sessionId);
             return true;
         }

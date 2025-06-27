@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
 import { io } from 'socket.io-client';
 import { recordLap, resetStopper, isTiming, getCurrentLapTime } from '../../classes/Stopper.js';
-
-const SOCKET_URL = process.env.NODE_ENV === 'development'
-  ? 'http://localhost:5001'
-  : 'http://localhost:5001';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card';
+import { Badge } from '../components/ui/badge';
+import { Button } from '../components/ui/button';
+import { Timer, Clock, Trophy, AlertCircle } from 'lucide-react';
+import SERVER_CONFIG from '../config';
 
 function LapLineTracker() {
   const [sessions, setSessions] = useState([]);
@@ -15,7 +16,7 @@ function LapLineTracker() {
 
   useEffect(() => {
     // Connect to lap tracker namespace
-    socketRef.current = io(`${SOCKET_URL}/lap-tracker`, {
+    socketRef.current = io(`${SERVER_CONFIG.getServerUrl()}/lap-tracker`, {
       path: '/socket.io',
     });
 
@@ -135,148 +136,135 @@ function LapLineTracker() {
 
   if (!currentSession) {
     return (
-      <div className="p-4">
-        <h1 className="text-2xl font-bold mb-4">Lap Line Tracker</h1>
-        <p className="text-gray-600">No active session</p>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+        <div className="space-y-1">
+          <h1 className="text-3xl font-semibold tracking-tight">Lap Line Tracker</h1>
+          <p className="text-muted-foreground">No active session</p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="p-4">
-      <h1 className="text-2xl font-bold mb-4">Lap Line Tracker</h1>
-      
-      {error && (
-        <div className="mb-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded">
-          {error}
-        </div>
-      )}
-
-      <div className="mb-4">
-        <h2 className="text-lg font-semibold">Current Session: {currentSession.sessionName}</h2>
-        <p className="text-gray-600">Session ID: {currentSession.sessionId}</p>
-        <p className="text-gray-600">Status: {currentSession.isRaceActive}</p>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      {/* Header */}
+      <div className="space-y-1">
+        <h1 className="text-3xl font-semibold tracking-tight">Lap Line Tracker</h1>
+        <p className="text-muted-foreground">
+          Record lap times as cars cross the finish line
+        </p>
       </div>
 
+      {/* Error Display */}
+      {error && (
+        <Card className="border-red-200 bg-red-50">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-2 text-red-700">
+              <AlertCircle className="h-4 w-4" />
+              <span>{error}</span>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Session Info */}
+      <Card className="shadow-sm">
+        <CardHeader className="space-y-1">
+          <CardTitle className="text-xl">Current Session</CardTitle>
+          <CardDescription>Active race session details</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <p className="text-sm text-muted-foreground">Session Name</p>
+              <p className="text-lg font-semibold">{currentSession.sessionName}</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Session ID</p>
+              <p className="text-lg font-mono">{currentSession.sessionId}</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Status</p>
+              <Badge variant={currentSession.isRaceActive === 'active' ? 'default' : 'secondary'}>
+                {currentSession.isRaceActive}
+              </Badge>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Driver Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {currentSession.drivers.map((driver) => (
-          <div
-            key={driver.name}
-            className="bg-white p-4 rounded-lg shadow hover:shadow-md transition-shadow"
-          >
-            <div className="flex justify-between items-center mb-2">
-              <h3 className="text-lg font-semibold">
-                #{driver.carNumber} - {driver.name}
-              </h3>
-              {stoppers[driver.name]?.isTiming && (
-                <span className="text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full">
-                  Timing
-                </span>
-              )}
-            </div>
-            
-            <div className="space-y-2">
-              <div className="flex justify-between">
-                <span className="text-gray-600">Current Lap:</span>
-                <span className="font-medium text-blue-600">
+          <Card key={driver.name} className="shadow-sm hover:shadow-md transition-shadow">
+            <CardHeader className="pb-3">
+              <div className="flex justify-between items-center">
+                <div>
+                  <CardTitle className="text-lg">
+                    #{driver.carNumber} - {driver.name}
+                  </CardTitle>
+                  {stoppers[driver.name]?.isTiming && (
+                    <Badge variant="outline" className="mt-2">
+                      <Timer className="h-3 w-3 mr-1" />
+                      Timing
+                    </Badge>
+                  )}
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-muted-foreground">Current Lap:</span>
+                <span className="font-mono font-medium text-blue-600">
                   {stoppers[driver.name]?.isTiming ? `${stoppers[driver.name].currentLapTime}s` : 'Not timing'}
                 </span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-gray-600">Last Lap:</span>
-                <span className="font-medium">
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-muted-foreground">Last Lap:</span>
+                <span className="font-mono font-medium">
                   {stoppers[driver.name]?.lastLap || 'No laps yet'}
                 </span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-gray-600">Lap Count:</span>
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-muted-foreground">Lap Count:</span>
                 <span className="font-medium">
                   {stoppers[driver.name]?.lapCount || 0}
                 </span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-gray-600">Fastest Lap:</span>
-                <span className="font-medium text-green-600">
+              <div className="flex justify-between items-center">
+                <span className="text-sm text-muted-foreground">Fastest Lap:</span>
+                <span className="font-mono font-medium text-green-600">
                   {driver.fastestLap ? `${driver.fastestLap.toFixed(3)}s` : 'N/A'}
                 </span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-gray-600">Total Laps:</span>
-                <span className="font-medium">
-                  {driver.laps ? driver.laps.length : 0}
-                </span>
-              </div>
-            </div>
-
-            <button
-              onClick={() => handleLap(driver.name)}
-              className={`mt-4 w-full py-2 px-4 rounded transition-colors ${
-                stoppers[driver.name]?.isTiming 
-                  ? 'bg-yellow-500 text-white hover:bg-yellow-600' 
-                  : 'bg-blue-500 text-white hover:bg-blue-600'
-              }`}
-            >
-              {(() => {
-                const isTimingState = stoppers[driver.name]?.isTiming;
-                console.log(`Button state for ${driver.name}: isTiming=${isTimingState}`);
-                return isTimingState ? 'Record Lap' : 'Start Timing';
-              })()}
-            </button>
-          </div>
+              
+              <Button 
+                onClick={() => handleLap(driver.name)}
+                className="w-full mt-4"
+                size="lg"
+                variant={stoppers[driver.name]?.isTiming ? "default" : "outline"}
+                disabled={currentSession.isRaceActive !== 'active'}
+              >
+                {currentSession.isRaceActive !== 'active' ? (
+                  <>
+                    <AlertCircle className="h-4 w-4 mr-2" />
+                    Race Not Active
+                  </>
+                ) : stoppers[driver.name]?.isTiming ? (
+                  <>
+                    <Clock className="h-4 w-4 mr-2" />
+                    Record Lap
+                  </>
+                ) : (
+                  <>
+                    <Timer className="h-4 w-4 mr-2" />
+                    Start Timing
+                  </>
+                )}
+              </Button>
+            </CardContent>
+          </Card>
         ))}
-      </div>
-
-      {/* Recent Lap Times */}
-      <div className="mt-8">
-        <h2 className="text-xl font-semibold mb-4">All Lap Times</h2>
-        <div className="bg-white rounded-lg shadow overflow-hidden">
-          <table className="min-w-full divide-y divide-gray-200">
-            <thead>
-              <tr>
-                <th className="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Driver
-                </th>
-                <th className="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Car #
-                </th>
-                <th className="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Lap Times
-                </th>
-                <th className="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Fastest
-                </th>
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
-              {currentSession.drivers.map((driver) => (
-                <tr key={driver.name}>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                    {driver.name}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                    #{driver.carNumber}
-                  </td>
-                  <td className="px-6 py-4 text-sm text-gray-500">
-                    <div className="max-h-32 overflow-y-auto">
-                      {driver.laps && driver.laps.length > 0 ? (
-                        driver.laps.map((lap, index) => (
-                          <div key={index} className="mb-1">
-                            Lap {index + 1}: {lap.toFixed(3)}s
-                          </div>
-                        ))
-                      ) : (
-                        <span className="text-gray-400">No laps recorded</span>
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-green-600">
-                    {driver.fastestLap ? `${driver.fastestLap.toFixed(3)}s` : 'N/A'}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
       </div>
     </div>
   );

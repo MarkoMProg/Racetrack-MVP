@@ -1,132 +1,347 @@
-# RaceTrack - Race Management System
+# RaceTrack - Real-Time Race Management System
 
-A race management system built with React and Vite, designed to handle various aspects of race day operations.
+A comprehensive real-time race management system for Beachside Racetrack, built with React, Node.js, and Socket.IO. This system provides role-based access control, real-time lap tracking, race control, and public displays for a complete racing experience.
 
-## Features
+## 🏁 Features
 
 ### Core Functionality
-- **Role-Based Access Control**
-  - Admin: Full system access
-  - Race Control: Race management and flag control
-  - Front Desk: Driver registration and session management
-  - Lap Tracker: Lap timing and recording
-  - Display: Race information display
+- **Role-Based Access Control** with secure authentication
+- **Real-Time Communication** via Socket.IO
+- **Session Management** for multiple race sessions
+- **Live Lap Tracking** with precise timing
+- **Race Control** with flag management system
+- **Public Displays** for spectators and drivers
+
+### User Roles & Permissions
+
+| Role | Access | Description |
+|------|--------|-------------|
+| **Safety Official** | Race Control, Leader Board, Race Flags | Controls race flags, starts/finishes races |
+| **Receptionist** | Front Desk, Next Race | Manages driver registration and sessions |
+| **Lap-line Observer** | Lap Tracker, Leader Board | Records lap times as cars cross finish line |
+| **Public Display** | Leader Board, Next Race, Race Countdown, Race Flags | View-only access for spectators |
+| **Admin** | All sections | Full system access including settings |
 
 ### Key Components
-1. **Dashboard**
-   - Quick access to all system features
-   - Role-based navigation
-   - Real-time status overview
 
-2. **Race Control**
-   - Flag management system
-   - Race status control
-   - Incident reporting
-   - Real-time race monitoring
+#### 1. **Front Desk** (`/front-desk`)
+- Create and manage race sessions
+- Add/remove/edit race drivers (max 8 per session)
+- Auto-assign car numbers (1-8) or manual assignment
+- Set current active session
+- Real-time session updates
 
-3. **Lap Line Tracker**
-   - Real-time lap recording
-   - Driver lap tracking
-   - Session management
-   - Lap time history
+#### 2. **Race Control** (`/race-control`)
+- **Flag Management System**:
+  - 🟢 **Safe** (Green): Normal racing conditions
+  - 🟡 **Hazard** (Yellow): Caution - drive slowly
+  - 🔴 **Danger** (Red): Stop driving immediately
+  - 🏁 **Finish** (Checkered): Race ended - proceed to pit lane
+- Start and finish races with automatic timer
+- Real-time race monitoring
+- Session management
 
-4. **Front Desk**
-   - Driver registration
-   - Session management
-   - Access control
-   - Race information
+#### 3. **Lap Line Tracker** (`/lap-line-tracker`)
+- Real-time lap recording with millisecond precision
+- Individual driver lap tracking
+- Session-based timing
+- Visual feedback for lap recording
+- Automatic session detection
 
-5. **Display**
-   - Real-time leaderboard
-   - Race information display
-   - Lap timing information
-   - Race status updates
+#### 4. **Public Displays** (No authentication required)
+- **Leader Board** (`/leader-board`): Real-time lap times and rankings
+- **Next Race** (`/next-race`): Upcoming race information and driver assignments
+- **Race Countdown** (`/race-countdown`): Race timer with fullscreen support
+- **Race Flags** (`/race-flags`): Current flag status display
 
-6. **Next Race**
-   - Upcoming race information
-   - Weather forecast
-   - Entry list management
-   - Event schedule
-
-## Getting Started
+## 🚀 Getting Started
 
 ### Prerequisites
-- Node.js (v18 or higher)
-- npm (v9 or higher)
+- **Node.js** (v18 or higher)
+- **npm** (v9 or higher)
+
+### Environment Variables Setup
+
+**CRITICAL**: You must set the following environment variables before starting the server:
+
+```bash
+export RECEPTIONIST_KEY=8ded6076
+export OBSERVER_KEY=662e0f6c
+export SAFETY_KEY=a2d393bc
+```
+
+**Without these environment variables, the server will not start.**
 
 ### Installation
 
-1. Clone the repository:
+1. **Clone the repository**:
 ```bash
 git clone https://gitea.kood.tech/glugo/racetrack
 cd racetrack
 ```
 
-2. Install dependencies:
+2. **Install dependencies**:
 ```bash
+# Install frontend dependencies
 cd frontend
+npm install
+
+# Install backend dependencies
+cd ../backend
 npm install
 ```
 
-3. Start the development server:
+3. **Set environment variables** (see above)
+
+4. **Start the servers**:
 ```bash
+# Terminal 1: Start backend
+cd backend
+npm run dev
+
+# Terminal 2: Start frontend
+cd frontend
 npm run dev
 ```
 
-4. Access the application:
-   - Open your browser and navigate to `http://localhost:5173`
-   - Use the following access keys for testing:
-     - Admin: `admin123`
-     - Race Control: `race123`
-     - Front Desk: `desk123`
-     - Lap Tracker: `lap123`
-     - Display: `display123`
+5. **Access the application**:
+   - Frontend: `http://localhost:5173`
+   - Backend: `http://localhost:5001`
 
-## Project Structure
+## 📖 User Guide
+
+### For Receptionists
+
+1. **Access the Front Desk**
+   - Navigate to `http://localhost:5173/front-desk`
+   - Enter your access key (RECEPTIONIST_KEY)
+
+2. **Create a Race Session**
+   - Click "Add Session" in the Sessions section
+   - Enter session name, type (Practice/Qualifying/Race), and duration
+   - Click "Add Session"
+
+3. **Add Drivers**
+   - Select a session as current
+   - Enter driver name in the Drivers section
+   - Click "Add Driver"
+   - Drivers are automatically assigned car numbers (1-8)
+
+4. **Manage Sessions**
+   - Use "Set Current" to make a session active
+   - Edit session details or delete sessions as needed
+   - Monitor session status in real-time
+
+### For Safety Officials
+
+1. **Access Race Control**
+   - Navigate to `http://localhost:5173/race-control`
+   - Enter your access key (SAFETY_KEY)
+
+2. **Start a Race**
+   - Ensure the flag is set to "Safe" (green)
+   - Click "Start Race" button
+   - The race timer begins (10 minutes in production, 1 minute in development)
+
+3. **Control Race Modes**
+   - Use flag buttons to change race conditions:
+     - **Safe**: Green flag - normal racing
+     - **Hazard**: Yellow flag - drive slowly
+     - **Danger**: Red flag - stop driving
+     - **Finish**: Checkered flag - proceed to pit lane
+
+4. **Finish a Race**
+   - Click "Finish Race" button
+   - Flag changes to checkered
+   - Session is automatically removed after 1 second
+
+### For Lap-line Observers
+
+1. **Access Lap Tracker**
+   - Navigate to `http://localhost:5173/lap-line-tracker`
+   - Enter your access key (OBSERVER_KEY)
+
+2. **Record Laps**
+   - Large buttons show car numbers (1-8)
+   - Click the button when the corresponding car crosses the lap line
+   - Lap times are recorded in real-time with millisecond precision
+   - Buttons are disabled when race is not active
+
+### For Spectators and Race Drivers
+
+**Public displays do not require access keys:**
+
+1. **Leader Board** (`/leader-board`)
+   - View real-time lap times and rankings
+   - See fastest lap for each driver
+   - Monitor race progress and time remaining
+   - Fullscreen support for large displays
+
+2. **Next Race** (`/next-race`)
+   - View upcoming race information
+   - See driver assignments and car numbers
+   - Check when to proceed to paddock
+
+3. **Race Countdown** (`/race-countdown`)
+   - View race timer with countdown display
+   - Full-screen countdown for optimal viewing
+   - Real-time updates
+
+4. **Race Flags** (`/race-flags`)
+   - View current flag status
+   - Full-screen flag display
+   - Real-time flag updates
+
+## 🔄 Race Session Workflow
+
+1. **Setup** (Receptionist)
+   - Create race session with name, type, and duration
+   - Add drivers (auto-assigned car numbers 1-8)
+   - Set session as current
+
+2. **Preparation** (Safety Official)
+   - Mark session as "Safe" (green flag)
+   - Brief drivers on race conditions
+   - Start race with timer
+
+3. **Racing** (Lap-line Observer)
+   - Record lap times as cars cross lap line
+   - Monitor race progress in real-time
+   - Track individual driver performance
+
+4. **Finish** (Safety Official)
+   - End race with checkered flag
+   - Remove session from system
+   - Prepare for next race
+
+## 🛠 Technology Stack
+
+### Frontend
+- **React 18** - Modern UI framework
+- **Vite 5** - Fast build tool and dev server
+- **Tailwind CSS** - Utility-first CSS framework
+- **shadcn/ui** - Beautiful component library
+- **Socket.IO Client** - Real-time communication
+- **Zustand** - Lightweight state management
+- **React Router** - Client-side routing
+
+### Backend
+- **Node.js** - JavaScript runtime
+- **Express** - Web framework
+- **Socket.IO** - Real-time bidirectional communication
+- **CORS** - Cross-origin resource sharing
+- **dotenv** - Environment variable management
+
+### Key Features
+- **Real-time Communication**: Socket.IO for live updates
+- **State Management**: Custom classes for backend, Zustand for frontend
+- **Authentication**: Role-based access control with 500ms delay
+- **Data Persistence**: JSON file storage for sessions
+- **Responsive Design**: Mobile-friendly interface
+- **Fullscreen Support**: Optimized for display screens
+
+## 🔧 Development vs Production
+
+| Feature | Development | Production |
+|---------|-------------|------------|
+| **Timer Duration** | 1 minute | 10 minutes |
+| **Environment** | `NODE_ENV=development` | `NODE_ENV=production` |
+| **CORS** | Allowed origins | Restricted origins |
+| **Access Keys** | Environment variables | Environment variables |
+
+## 🔒 Security Features
+
+- **Role-based Access Control**: Different permissions for different user types
+- **Server-side Validation**: All access keys validated on backend
+- **500ms Authentication Delay**: Prevents brute force attacks
+- **Environment Variable Protection**: Required keys must be set
+- **CORS Configuration**: Proper origin restrictions
+- **Input Validation**: All user inputs validated server-side
+
+## 🐛 Known Issues & Recent Fixes
+
+### Fixed Issues
+- ✅ **Real-time Session Updates**: All components now receive live updates
+- ✅ **Lap Timing Precision**: Millisecond-accurate lap recording
+- ✅ **Flag Management**: Proper flag state synchronization
+- ✅ **Session Management**: Improved session creation and deletion
+- ✅ **Authentication Flow**: Streamlined login process
+- ✅ **Error Handling**: Better error messages and recovery
+
+### Current Issues
+- ⚠️ **ESLint Warnings**: Some unused variables and missing dependencies
+- ⚠️ **Process References**: Some frontend files reference `process` without proper configuration
+- ⚠️ **React Hooks**: Some useEffect dependencies need optimization
+
+## 📁 Project Structure
 
 ```
 racetrack/
+├── backend/
+│   ├── src/
+│   │   ├── classes/
+│   │   │   ├── RaceSession.js      # Race session management
+│   │   │   ├── SaveState.js        # Data persistence
+│   │   │   └── Timer.js            # Race timer functionality
+│   │   ├── data/
+│   │   │   └── sessions.json       # Session data storage
+│   │   ├── routes/
+│   │   │   └── auth.route.js       # Authentication endpoints
+│   │   ├── index.js                # Main backend entry
+│   │   └── server.js               # Socket.IO server setup
+│   ├── package.json
+│   └── package-lock.json
 ├── frontend/
 │   ├── src/
 │   │   ├── components/
-│   │   │   ├── ui/           # Reusable UI components
-│   │   │   ├── Layout.jsx    # Main layout component
-│   │   │   └── ...
-│   │   ├── pages/           # Page components
-│   │   ├── store/           # State management
-│   │   ├── utils/           # Utility functions
-│   │   └── data/            # Mock data
-│   ├── public/              # Static assets
-│   └── index.html
+│   │   │   ├── ui/                 # Reusable UI components
+│   │   │   ├── Layout.jsx          # Main layout component
+│   │   │   ├── ProtectedRoute.jsx  # Authentication wrapper
+│   │   │   └── AccessKeyForm.jsx   # Login form
+│   │   ├── pages/                  # Page components
+│   │   ├── store/                  # State management
+│   │   ├── utils/                  # Utility functions
+│   │   └── config.js               # Configuration
+│   ├── classes/
+│   │   └── Stopper.js              # Lap timing functionality
+│   ├── public/                     # Static assets
+│   └── package.json
 └── README.md
 ```
 
-## Development
+## 🚀 Available Scripts
 
-### Available Scripts
+### Frontend
 - `npm run dev` - Start development server
 - `npm run build` - Build for production
 - `npm run preview` - Preview production build
+- `npm run lint` - Run ESLint (needs configuration fix)
 
-### Key Technologies
-- React 18
-- Vite 5
-- Tailwind CSS
-- shadcn/ui
-- Zustand (State Management)
-- CSS Animations and Transitions
+### Backend
+- `npm run dev` - Start development server
+- `npm start` - Start production server
 
-### Recent Updates
-- Added role-based access control
-- Implemented real-time lap tracking
-- Added weather forecast integration
-- Improved UI/UX with animations
-- Added race control features
-- Implemented session management
-- Added display system
-- Enhanced dashboard functionality
+## 🔧 Configuration
 
-## Contributing
+### Environment Variables
+```bash
+# Required for server startup
+RECEPTIONIST_KEY=8ded6076
+OBSERVER_KEY=662e0f6c
+SAFETY_KEY=a2d393bc
+
+# Optional
+NODE_ENV=development|production
+PORT=5001
+HOST=0.0.0.0
+```
+
+### Frontend Configuration
+- Server URL auto-detection based on environment
+- Development: `http://localhost:5001`
+- Production: Same origin as frontend
+
+## 🤝 Contributing
 
 1. Fork the repository
 2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
@@ -134,12 +349,24 @@ racetrack/
 4. Push to the branch (`git push origin feature/AmazingFeature`)
 5. Open a Pull Request
 
-## License
+## 📝 License
 
-This project is licensed under the MIT License - see the LICENSE file for details.
+This project is licensed under the MIT License.
 
-## Acknowledgments
+## 🙏 Acknowledgments
 
 - [shadcn/ui](https://ui.shadcn.com/) for the beautiful components
 - [Tailwind CSS](https://tailwindcss.com/) for the styling system
-- [Lucide Icons](https://lucide.dev/) for the icon set 
+- [Lucide Icons](https://lucide.dev/) for the icon set
+- [Socket.IO](https://socket.io/) for real-time communication
+- [Zustand](https://github.com/pmndrs/zustand) for state management
+
+## 📞 Support
+
+For support or questions, please contact us on discord or create an issue in the repository.
+
+---
+
+**Last Updated**: Jun 27, 2025
+**Version**: 1.0.0
+**Status**: Production Ready 

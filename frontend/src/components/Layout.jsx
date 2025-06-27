@@ -1,13 +1,13 @@
-import { Link, useLocation, useNavigate, Outlet } from 'react-router-dom';
-import useMockStore from '../store/mockStore';
-import { LogOut } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import useAuthStore from '../store/authStore';
 import { Button } from './ui/button';
+import { LogOut } from 'lucide-react';
 import Logo from './Logo';
 
-export default function Layout() {
+export default function Layout({ children }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { userRole, logout } = useMockStore();
+  const { isAuthenticated, userRole, logout } = useAuthStore();
 
   const handleLogout = () => {
     logout();
@@ -16,31 +16,36 @@ export default function Layout() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b bg-white shadow-sm">
-        <div className="container flex h-14 items-center">
-          <Link to="/dashboard" className="flex items-center">
-            <Logo className="mr-4" />
-          </Link>
-          <div className="flex-1" />
-          <div className="flex items-center gap-4">
-            <span className="text-sm text-muted-foreground">
-              {userRole}
-            </span>
+      {/* Header */}
+      {isAuthenticated && (
+        <header className="border-b bg-card">
+          <div className="container mx-auto px-4 py-3 flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <Link to="/dashboard" className="flex items-center">
+                <Logo className="mr-4" />
+              </Link>
+              {userRole && (
+                <span className="text-sm text-muted-foreground">
+                  Logged in as: {userRole}
+                </span>
+              )}
+            </div>
             <Button
-              onClick={handleLogout}
               variant="ghost"
               size="sm"
-              className="gap-2"
+              onClick={handleLogout}
+              className="flex items-center gap-2"
             >
               <LogOut className="h-4 w-4" />
               Logout
             </Button>
           </div>
-        </div>
-      </header>
+        </header>
+      )}
 
-      <main className="container py-6">
-        <Outlet />
+      {/* Main Content */}
+      <main className="container mx-auto px-4 py-6">
+        {children}
       </main>
     </div>
   );

@@ -5,10 +5,7 @@ import {AlertCircle } from 'lucide-react'
 import { Label } from '../components/ui/label'
 import { Badge } from '../components/ui/badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/ui/table'
-
-const SOCKET_URL = process.env.NODE_ENV === 'development' 
-  ? 'http://localhost:5001'
-  : window.location.origin;
+import SERVER_CONFIG from '../config'
 
 function NextRace() {
   const [nextRaceData, setNextRaceData] = useState(null)
@@ -16,7 +13,7 @@ function NextRace() {
 
   useEffect(() => {
     // Listen for next race updates
-    const nextRaceSocket = io(`${SOCKET_URL}/next-race`, {
+    const nextRaceSocket = io(`${SERVER_CONFIG.getServerUrl()}/next-race`, {
       path: '/socket.io',
       reconnection: true,
       reconnectionAttempts: 5,
@@ -59,7 +56,7 @@ function NextRace() {
     })
 
     // Listen for race ended event from /race-control namespace
-    const raceControlSocket = io(`${SOCKET_URL}/race-control`, {
+    const raceControlSocket = io(`${SERVER_CONFIG.getServerUrl()}/race-control`, {
       path: '/socket.io',
       reconnection: true,
       reconnectionAttempts: 5,

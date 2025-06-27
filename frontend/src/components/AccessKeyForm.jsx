@@ -2,14 +2,14 @@ import { useState } from 'react'
 import { Input } from './ui/input'
 import { Button } from './ui/button'
 import { AlertCircle } from 'lucide-react'
-import useMockStore from '../store/mockStore'
+import useAuthStore from '../store/authStore'
 import Logo from './Logo'
 
 export default function AccessKeyForm() {
   const [accessKey, setAccessKey] = useState('')
   const [error, setError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
-  const authenticate = useMockStore(state => state.authenticate)
+  const authenticate = useAuthStore(state => state.authenticate)
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -17,7 +17,7 @@ export default function AccessKeyForm() {
     setIsLoading(true)
 
     try {
-      const success = authenticate(accessKey)
+      const success = await authenticate(accessKey)
       if (!success) {
         setError('Invalid access key')
       }
@@ -78,7 +78,7 @@ export default function AccessKeyForm() {
         {/* Access Key Reference */}
         <div className="mt-6 text-center">
           <p className="text-muted-foreground text-sm">
-            Access Keys: admin123, race123, desk123, lap123, display123
+            Contact your administrator for access keys
           </p>
         </div>
       </div>

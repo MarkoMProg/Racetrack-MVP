@@ -1,5 +1,6 @@
 import { clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
+import SERVER_CONFIG from '../config'
 
 // Utility function to merge Tailwind classes
 export function cn(...inputs) {
@@ -36,8 +37,8 @@ export const ROLE_PERMISSIONS = {
     '/dashboard',
     '/race-control',
     '/front-desk',
-    '/lap-tracker',
-    '/display',
+    '/lap-line-tracker',
+    '/leader-board',
     '/next-race',
     '/race-countdown',
     '/race-flags',
@@ -45,7 +46,7 @@ export const ROLE_PERMISSIONS = {
   ],
   [ROLES.RACE_CONTROL]: [
     '/race-control',
-    '/display',
+    '/leader-board',
     '/race-flags'
   ],
   [ROLES.FRONT_DESK]: [
@@ -53,59 +54,51 @@ export const ROLE_PERMISSIONS = {
     '/next-race'
   ],
   [ROLES.LAP_TRACKER]: [
-    '/lap-tracker',
-    '/display'
+    '/lap-line-tracker',
+    '/leader-board'
   ],
   [ROLES.DISPLAY]: [
-    '/display',
+    '/leader-board',
     '/next-race',
     '/race-countdown',
     '/race-flags'
   ]
 }
 
-// Access keys storage
-let ACCESS_KEYS = {
-  'admin123': ROLES.ADMIN,
-  'race123': ROLES.RACE_CONTROL,
-  'desk123': ROLES.FRONT_DESK,
-  'lap123': ROLES.LAP_TRACKER,
-  'display123': ROLES.DISPLAY
-}
+// Validate access key with backend API
+export async function verifyAccessKey(accessKey) {
+  try {
+    const response = await fetch(`${SERVER_CONFIG.getServerUrl()}/api/auth/verify`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ accessKey: accessKey }),
+    });
 
-// Simulate access key validation with delay
-export async function validateAccessKey(key) {
-  await new Promise(resolve => setTimeout(resolve, 500))
-  const role = ACCESS_KEYS[key]
-  if (role) {
-    return {
-      isValid: true,
-      role: role,
-      permissions: ROLE_PERMISSIONS[role]
+    const data = await response.json();
+    
+    if (data.isValid) {
+      return {
+        isValid: true,
+        role: data.role,
+        permissions: ROLE_PERMISSIONS[data.role] || []
+      };
+    } else {
+      return {
+        isValid: false,
+        role: null,
+        permissions: []
+      };
     }
+  } catch (error) {
+    console.error('Authentication error:', error);
+    return {
+      isValid: false,
+      role: null,
+      permissions: []
+    };
   }
-  return {
-    isValid: false,
-    role: null,
-    permissions: []
-  }
-}
-
-// Admin functions for managing access keys
-export async function updateAccessKey(oldKey, newKey, role) {
-  if (ACCESS_KEYS[oldKey]) {
-    delete ACCESS_KEYS[oldKey]
-    ACCESS_KEYS[newKey] = role
-    return true
-  }
-  return false
-}
-
-export function getAllAccessKeys() {
-  return Object.entries(ACCESS_KEYS).map(([key, role]) => ({
-    key,
-    role
-  }))
 }
 
 // Format lap time in MM:SS.mmm format
@@ -147,22 +140,4 @@ export function toggleFullscreen(element) {
       document.msExitFullscreen()
     }
   }
-}
-
-// Sort drivers by best lap time
-export const sortDriversByBestLap = (drivers, lapTimes) => {
-  return [...drivers].sort((a, b) => {
-    const aLaps = lapTimes[a.id] || []
-    const bLaps = lapTimes[b.id] || []
-    const aBest = aLaps.length ? Math.min(...aLaps) : Infinity
-    const bBest = bLaps.length ? Math.min(...bLaps) : Infinity
-    return aBest - bBest
-  })
-}
-
-// Get ordinal suffix for numbers (1st, 2nd, 3rd, etc.)
-export const getOrdinalSuffix = (n) => {
-  const s = ['th', 'st', 'nd', 'rd']
-  const v = n % 100
-  return n + (s[(v - 20) % 10] || s[v] || s[0])
 } 
