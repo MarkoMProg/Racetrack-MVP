@@ -485,7 +485,7 @@ const FrontDesk = () => {
             {/* Current Session Section */}
             <div className="mb-6">
               <h3 className="text-md font-semibold text-gray-800 mb-3">Current Session</h3>
-              {currentSession && currentSession.flagColor === 'green' ? (
+              {currentSession && currentSession.flagColor === 'green'  ? (
                 <div className="p-4 rounded-lg bg-green-50 border border-green-200">
                   <div className="flex items-center justify-between">
                     <div>
@@ -543,7 +543,7 @@ const FrontDesk = () => {
             <div>
               <h3 className="text-md font-semibold text-gray-800 mb-3">Upcoming Races</h3>
               <div className="space-y-4">
-                {sessions.filter(session => session.flagColor !== 'green').length === 0 ? (
+                {sessions.filter(session => session.flagColor !== 'green' && session.isRaceActive !== 'active').length === 0 ? (
                   <div className="text-center py-8 bg-gray-50 rounded-lg">
                     <div className="mx-auto h-8 w-8 text-gray-400 mb-2">
                       <svg className="w-full h-full" fill="none" stroke="currentColor" viewBox="0 0 24 24">

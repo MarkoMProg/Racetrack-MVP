@@ -10,40 +10,38 @@ export default function RaceCountdown() {
   const [sessionData, setSessionData] = useState(null);
   const [raceStatus, setRaceStatus] = useState('inactive');
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const socketRef = useRef(null);
+
   useEffect(() => {
-  // Connect to race control namespace
-    const socket = io(`${SERVER_CONFIG.getServerUrl()}/race-control`);
+    // Connect to race control namespace
+    socketRef.current = io(`${SERVER_CONFIG.getServerUrl()}/race-control`);
     
     // Cleanup on unmount
     return () => {
-      socket.disconnect();
+      socketRef.current.disconnect();
     };
   }, []);
+
   useEffect(() => {
-    const socket = io(`${SERVER_CONFIG.getServerUrl()}/race-control`);
-    
-    // Listen for timer updates
-    socket.on('race_tick', (remainingTime) => {
-      const seconds = Math.max(0, Math.floor(remainingTime / 1000)); // Use Math.floor and ensure it's not negative
+    socketRef.current.on('race_tick', (remainingTime) => {
+      const seconds = Math.max(0, Math.floor(remainingTime / 1000));
       setTimeLeft(seconds);
       setIsRunning(seconds > 0);
     });
-    
-    // Listen for race start
-    socket.on('race_started', ({ sessionId, duration }) => {
-      setTimeLeft(duration);
+
+    socketRef.current.on('first_session_race_activated', () => {
       setIsRunning(true);
       setRaceStatus('active');
     });
-    
-    // Listen for race end
-    socket.on('race_ended', () => {
+
+    socketRef.current.on('first_session_deleted', () => {
       setIsRunning(false);
       setRaceStatus('ended');
+      setTimeLeft(0);
     });
-    
+
     return () => {
-      socket.disconnect();
+      socketRef.current.disconnect();
     };
   }, []);
   const formatTime = (seconds) => {

@@ -75,42 +75,17 @@ function RaceControl() {
     }
   }, [toast])
 
-  // Handle race start
-  /*const handleStartRace = () => {
-    startRace()
-    updateRaceStatus({
-      ...raceStatus,
-      currentFlag: 'green',
-      isActive: true,
-      startTime: new Date().toISOString(),
-    })
-    toast({
-      title: "Race Started",
-      description: "The race has begun with a green flag.",
-    })
-  }*/
   const handleStartRace = () => {
     socketRef.current?.emit('activate_first_session_race')
+    socketRef.current?.emit('change_first_session_flag_color', 'green')
+    setCurrentFlag('green')
     toast({
       title: "Race Started",
       description: "The race has begun with a green flag.",
     })
   }
 
-  // Handle race finish
-  /*const handleFinishRace = () => {
-    finishRace()
-    updateRaceStatus({
-      ...raceStatus,
-      currentFlag: 'checkered',
-      isActive: false,
-      endTime: new Date().toISOString(),
-    })
-    toast({
-      title: "Race Finished",
-      description: "The race has ended with a checkered flag.",
-    })
-  }*/
+
   const handleFinishRace = () => {
     // First set the flag to checkered
     socketRef.current?.emit('change_first_session_flag_color', 'checkered')
@@ -224,7 +199,7 @@ function RaceControl() {
                 <Button
                   onClick={handleStartRace}
                   className="w-full h-12 text-lg transition-transform active:scale-95"
-                  disabled={isRaceActive || currentFlag !== 'green'}
+                  disabled={isRaceActive || currentFlag === 'green'}
                 >
                   
                   <Timer className="mr-2 h-5 w-5" />
@@ -255,6 +230,7 @@ function RaceControl() {
                   <Button
                     onClick={() => handleFlagChange('green')}
                     variant="secondary"
+                    disabled={!isRaceActive}
                     className={`h-12 transition-all duration-200 ${
                       currentFlag === 'green'
                         ? 'bg-green-500 text-white hover:bg-green-600'
@@ -267,6 +243,7 @@ function RaceControl() {
                   <Button
                     onClick={() => handleFlagChange('yellow')}
                     variant="secondary"
+                    disabled={!isRaceActive}
                     className={`h-12 transition-all duration-200 ${
                       currentFlag === 'yellow'
                         ? 'bg-yellow-500 text-white hover:bg-yellow-600'
@@ -279,6 +256,7 @@ function RaceControl() {
                   <Button
                     onClick={() => handleFlagChange('red')}
                     variant="secondary"
+                    disabled={!isRaceActive}
                     className={`h-12 transition-all duration-200 ${
                       currentFlag === 'red'
                         ? 'bg-red-500 text-white hover:bg-red-600'
@@ -291,6 +269,7 @@ function RaceControl() {
                   <Button
                     onClick={() => handleFlagChange('checkered')}
                     variant="secondary"
+                    disabled={!isRaceActive}
                     className={`h-12 transition-all duration-200 ${
                       currentFlag === 'checkered'
                         ? 'bg-gray-900 text-white hover:bg-gray-800'

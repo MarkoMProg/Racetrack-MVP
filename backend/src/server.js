@@ -421,8 +421,14 @@ raceControl.on('connection', async (socket)=>{
   socket.on('delete_first_session_if_active', async () => {
     try {
       const success = await saveState.deleteFirstSessionIfActive();
+
+      if (raceTimer) {
+        raceTimer();
+        raceTimer = null;
+      }
       if (success) {
         raceControl.emit('first_session_deleted');
+        raceControl.emit('sessions', await saveState.getAllSessions());
         frontDesk.emit('sessions', await saveState.getFrontDeskSessions());
         nextRace.emit('proceed_to_paddock');
         lapLineTracker.emit('sessions', await saveState.getAllSessions());
@@ -508,9 +514,6 @@ raceControl.on('connection', async (socket)=>{
             leaderBoard.emit('time_remaining_update', { timeRemaining: remainingTime });
           },
           async () => {
-            // Race ended
-            raceControl.emit('race_ended');
-            
             // Set flag to red (danger)
             const success = await saveState.changeFirstSessionFlagColor('red');
             if (success) {

@@ -28,7 +28,7 @@ export function getCurrentLapTime(driverName) {
         return null;
     }
     
-    // Calculate time since the last lap was recorded (for current lap)
+
     const lastLapTime = lapStartTimes.get(driverName);
     const currentTime = Date.now();
     return (currentTime - lastLapTime) / 1000;
