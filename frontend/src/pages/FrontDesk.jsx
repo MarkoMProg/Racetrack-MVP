@@ -482,62 +482,7 @@ const FrontDesk = () => {
               </form>
             )}
 
-            {/* Current Session Section */}
-            <div className="mb-6">
-              <h3 className="text-md font-semibold text-gray-800 mb-3">Current Session</h3>
-              {currentSession && currentSession.flagColor === 'green'  ? (
-                <div className="p-4 rounded-lg bg-green-50 border border-green-200">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h4 className="text-sm font-medium text-green-800">{currentSession.sessionName}</h4>
-                      <p className="text-sm text-green-700">{currentSession.sessionType || 'Practice'}</p>
-                      <p className="text-xs text-gray-500">
-                        Duration: {Math.floor((currentSession.duration || 1800) / 60)} minutes
-                      </p>
-                      <p className="text-xs text-green-600 font-medium mt-1">
-                        Status: {currentSession.isRaceActive === 'active' ? 'Race in Progress' : 'Ready to Start'}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {currentSession.isRaceActive !== 'active' && (
-                        <>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => startEditSession(currentSession)}
-                          >
-                            Edit
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="text-red-600 hover:text-red-700"
-                            onClick={() => handleDeleteSession(currentSession.sessionId)}
-                          >
-                            Delete
-                          </Button>
-                        </>
-                      )}
-                      {currentSession.isRaceActive === 'active' && (
-                        <span className="text-xs text-green-600 font-medium px-2 py-1 bg-green-100 rounded">
-                          Race Active - No Editing
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="text-center py-8 bg-gray-50 rounded-lg">
-                  <div className="mx-auto h-8 w-8 text-gray-400 mb-2">
-                    <svg className="w-full h-full" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                  </div>
-                  <p className="text-sm text-gray-500">No current session</p>
-                  <p className="text-xs text-gray-400">Mark a session as safe in Race Control to make it current</p>
-                </div>
-              )}
-            </div>
+
 
             {/* Upcoming Races Section */}
             <div>
