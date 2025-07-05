@@ -1,2 +1,3 @@
 .vscode
 backend/src/data/sessions.json
+backend/src/.env

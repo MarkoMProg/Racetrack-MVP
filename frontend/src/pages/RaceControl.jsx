@@ -15,6 +15,7 @@ function RaceControl() {
   const [sessions, setSessions] = useState([])
   const [currentFlag, setCurrentFlag] = useState('green')
   const [isRaceActive, setIsRaceActive] = useState(false)
+  const [currentSession, setCurrentSession] = useState(null)
   /*
   const [newSession, setNewSession] = useState({
     name: '',
@@ -30,6 +31,8 @@ function RaceControl() {
     socketRef.current.emit('get_first_session_flag_color')
     // this should  make active status works
     socketRef.current.emit('get_first_session_active_status')
+    // Get initial sessions data
+    socketRef.current.emit('get_sessions')
     
     socketRef.current.on('first_session_active_status', ({ isActive }) => {
         setIsRaceActive(isActive)
@@ -56,6 +59,9 @@ function RaceControl() {
       if (sessionsData.length > 0) {
         setCurrentFlag(sessionsData[0].flagColor)
         setIsRaceActive(sessionsData[0].isRaceActive === 'active')
+        setCurrentSession(sessionsData[0])
+      } else {
+        setCurrentSession(null)
       }
     })
     
@@ -306,6 +312,10 @@ function RaceControl() {
                   <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
                     <span className="font-medium">Current Flag</span>
                     <span className="capitalize font-semibold">{currentFlag}</span>
+                  </div>
+                  <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
+                      <span className="font-medium">Current Session</span>
+                      <span className="font-medium">{currentSession?.sessionName || 'No active session'}</span>
                   </div>
                   {/*{raceStatus.startTime && (
                     <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">

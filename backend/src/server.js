@@ -494,6 +494,16 @@ raceControl.on('connection', async (socket)=>{
     }
   });
 
+  // Get sessions
+  socket.on('get_sessions', async () => {
+    try {
+      const sessions = await saveState.getAllSessions();
+      socket.emit('sessions', sessions);
+    } catch (error) {
+      socket.emit('error', { message: error.message });
+    }
+  });
+
   // Activate first session race
   socket.on('activate_first_session_race', async () => {
     try {

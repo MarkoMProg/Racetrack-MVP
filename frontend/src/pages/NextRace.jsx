@@ -80,9 +80,6 @@ function NextRace() {
 
     nextRaceSocket.on('proceed_to_paddock', () => {
       setShowPaddockMessage(true);
-      if( nextRaceData === null){
-        setShowPaddockMessage(false);
-      }
     });
 
     nextRaceSocket.on('clear_when_start_next_race', () => {
