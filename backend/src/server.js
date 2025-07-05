@@ -506,6 +506,7 @@ raceControl.on('connection', async (socket)=>{
       const success = await saveState.activateFirstSessionRace();
       if (success) {
         const raceDuration = process.env.NODE_ENV === 'production' ? 10 : 1;
+ 
         raceTimer = startTimer(
           raceDuration,
           (remainingTime) => {
