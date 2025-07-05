@@ -215,7 +215,7 @@ function RaceControl() {
                   onClick={handleFinishRace}
                   variant="destructive"
                   className="w-full h-12 text-lg transition-transform active:scale-95"
-                  disabled={!isRaceActive}
+                  disabled={!isRaceActive || currentFlag !== 'checkered'}
                 >
                   <Flag className="mr-2 h-5 w-5" />
                   Finish Race
@@ -236,7 +236,7 @@ function RaceControl() {
                   <Button
                     onClick={() => handleFlagChange('green')}
                     variant="secondary"
-                    disabled={!isRaceActive}
+                    disabled={!isRaceActive || currentFlag === 'checkered'}
                     className={`h-12 transition-all duration-200 ${
                       currentFlag === 'green'
                         ? 'bg-green-500 text-white hover:bg-green-600'
@@ -249,7 +249,7 @@ function RaceControl() {
                   <Button
                     onClick={() => handleFlagChange('yellow')}
                     variant="secondary"
-                    disabled={!isRaceActive}
+                    disabled={!isRaceActive || currentFlag === 'checkered'}
                     className={`h-12 transition-all duration-200 ${
                       currentFlag === 'yellow'
                         ? 'bg-yellow-500 text-white hover:bg-yellow-600'
@@ -262,7 +262,7 @@ function RaceControl() {
                   <Button
                     onClick={() => handleFlagChange('red')}
                     variant="secondary"
-                    disabled={!isRaceActive}
+                    disabled={!isRaceActive || currentFlag === 'checkered'}
                     className={`h-12 transition-all duration-200 ${
                       currentFlag === 'red'
                         ? 'bg-red-500 text-white hover:bg-red-600'
@@ -275,7 +275,7 @@ function RaceControl() {
                   <Button
                     onClick={() => handleFlagChange('checkered')}
                     variant="secondary"
-                    disabled={!isRaceActive}
+                    disabled={!isRaceActive || currentFlag === 'checkered'}
                     className={`h-12 transition-all duration-200 ${
                       currentFlag === 'checkered'
                         ? 'bg-gray-900 text-white hover:bg-gray-800'
