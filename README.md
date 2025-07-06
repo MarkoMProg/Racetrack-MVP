@@ -522,7 +522,6 @@ racetrack/
 │   └── package.json
 ├── docker-compose.yml              # Multi-container orchestration
 ├── deploy.sh                      # Deployment script
-├── DOCKER_README.md               # Docker-specific documentation
 └── README.md
 ```
 
