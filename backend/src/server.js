@@ -54,15 +54,17 @@ const http = createServer(app);
 // Configure CORS based on environment
 const allowedOrigins = process.env.NODE_ENV === 'production' 
   ? [
-      'http://localhost:5173',  // Development
-      'http://localhost:4173',
-      'http://localhost:5001'
+      'http://localhost',      // Docker frontend
+      'http://localhost:80',   // Docker frontend
+      'http://localhost:5173', // Development
+      'http://localhost:4173'
     ]
   : [
-      'http://localhost:5173',  // Development
+      'http://localhost',      // Docker frontend
+      'http://localhost:80',   // Docker frontend
+      'http://localhost:5173', // Development
       'http://localhost:4173',
-      'http://localhost:5001',
-      /^https?:\/\/.*$/  // Allow all HTTP/HTTPS origins in development
+      /^https?:\/\/.*$/  // Allow all HTTP/HTTPS origins in development (includes ngrok)
     ];
 
 const io = new Server(http, {
@@ -79,7 +81,8 @@ let raceTimer = null;
 
 // Middleware
 app.use(cors({
-  origin: allowedOrigins
+  origin: allowedOrigins,
+  credentials: true
 }));
 
 // Parse JSON bodies - this must come before routes
@@ -504,7 +507,6 @@ raceControl.on('connection', async (socket)=>{
     }
   });
 
-  // Activate first session race
   socket.on('activate_first_session_race', async () => {
     try {
       nextRace.emit('clear_when_start_next_race');

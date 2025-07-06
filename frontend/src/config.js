@@ -1,7 +1,5 @@
 // Server configuration
 export const SERVER_CONFIG = {
-  // In development, try to use the same host as the frontend
-  // In production, use the same origin
   getServerUrl: () => {
     // Check if we're in production mode
     const isProduction = (typeof process !== 'undefined' && process.env?.NODE_ENV === 'production') || 
@@ -11,9 +9,17 @@ export const SERVER_CONFIG = {
       return window.location.origin;
     }
     
-    // In development, try to get the server host from environment or use localhost
-    const serverHost = (typeof process !== 'undefined' && process.env?.VITE_SERVER_HOST) || 
-                      window.location.hostname || 'localhost';
+    // Get the current hostname
+    const currentHost = window.location.hostname;
+    
+    // Check if we're accessing via ngrok
+    if (currentHost.includes('ngrok-free.app') || currentHost.includes('ngrok.io') || currentHost.includes('ngrok.app')) {
+      // If frontend is accessed via ngrok, use the same ngrok URL for backend
+      return `https://${currentHost}`;
+    }
+        
+    // In development, always use localhost for the backend server
+    const serverHost = (typeof process !== 'undefined' && process.env?.VITE_SERVER_HOST) || 'localhost';
     const serverPort = (typeof process !== 'undefined' && process.env?.VITE_SERVER_PORT) || '5001';
     
     return `http://${serverHost}:${serverPort}`;

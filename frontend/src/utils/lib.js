@@ -73,11 +73,22 @@ export async function verifyAccessKey(accessKey) {
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ accessKey: accessKey }),
+      body: JSON.stringify({ accessKey }),
     });
 
+    if (!response.ok) {
+      // Try to extract error message, or fallback to status text
+      const errorText = await response.text();
+      console.error(`Server error ${response.status}: ${errorText}`);
+      return {
+        isValid: false,
+        role: null,
+        permissions: []
+      };
+    }
+
     const data = await response.json();
-    
+
     if (data.isValid) {
       return {
         isValid: true,
@@ -91,6 +102,7 @@ export async function verifyAccessKey(accessKey) {
         permissions: []
       };
     }
+
   } catch (error) {
     console.error('Authentication error:', error);
     return {
@@ -100,6 +112,7 @@ export async function verifyAccessKey(accessKey) {
     };
   }
 }
+
 
 // Format lap time in MM:SS.mmm format
 export function formatLapTime(ms) {

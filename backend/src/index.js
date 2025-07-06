@@ -1,6 +1,10 @@
 import express from "express";
 
 const app = express();
-app.listen(5001,()=> {
-    console.log("server is running on port 5001");
+
+const PORT = process.env.PORT || 5001;
+const HOST = process.env.HOST || '0.0.0.0';
+
+app.listen(PORT, HOST, () => {
+    console.log(`Server is running on ${HOST}:${PORT}`);
 });

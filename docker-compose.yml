@@ -1,0 +1,32 @@
+services:
+  backend:
+    build: ./backend
+    container_name: racetrack-backend
+    ports:
+      - "5001:5001"
+    environment:
+      - NODE_ENV=production
+      - PORT=5001
+      - RECEPTIONIST_KEY=8ded6076
+      - OBSERVER_KEY=662e0f6c
+      - SAFETY_KEY=a2d393bc
+    volumes:
+      - ./backend/data:/app/data
+    restart: unless-stopped
+    networks:
+      - racetrack-network
+
+  frontend:
+    build: ./frontend
+    container_name: racetrack-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+    networks:
+      - racetrack-network
+
+networks:
+  racetrack-network:
+    driver: bridge 
