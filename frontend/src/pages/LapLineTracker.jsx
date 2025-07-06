@@ -8,7 +8,6 @@ import { Timer, Clock, Trophy, AlertCircle } from 'lucide-react';
 import SERVER_CONFIG from '../config';
 
 function LapLineTracker() {
-  const [sessions, setSessions] = useState([]);
   const [currentSession, setCurrentSession] = useState(null);
   const [error, setError] = useState(null);
   const [stoppers, setStoppers] = useState({});
@@ -23,7 +22,6 @@ function LapLineTracker() {
     // Listen for session updates
     socketRef.current.on('sessions', (sessionsData) => {
       console.log('LapLineTracker received sessions:', sessionsData);
-      setSessions(sessionsData);
       // Find the active session
       const activeSession = sessionsData.find(session => session.isRaceActive === 'active');
       console.log('Active session found:', activeSession);
@@ -62,7 +60,7 @@ function LapLineTracker() {
       resetStopper();
       setStoppers({});
     }
-  }, [currentSession?.sessionId]); // Only reset when session ID changes, not when session data updates
+  }, [currentSession]); // Reset when current session changes
 
   // Update current lap times for drivers who are timing
   useEffect(() => {

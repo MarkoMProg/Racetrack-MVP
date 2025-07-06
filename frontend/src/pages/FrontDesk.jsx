@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { Users, Plus, Edit, Trash2, Check, X } from 'lucide-react';
 import { useToast } from '../hooks/use-toast';
 import { Button } from '../components/ui/button';
@@ -17,7 +17,6 @@ const FrontDesk = () => {
   const [newSessionName, setNewSessionName] = useState('');
   const [editingDriver, setEditingDriver] = useState(null);
   const [editDriverName, setEditDriverName] = useState('');
-  const [newCarNumber, setNewCarNumber] = useState('');
   const [editCarNumber, setEditCarNumber] = useState('');
   const [newSessionType, setNewSessionType] = useState('Practice');
   const [newSessionDuration, setNewSessionDuration] = useState(1800);

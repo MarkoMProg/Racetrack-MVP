@@ -1,11 +1,11 @@
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import useAuthStore from '../store/authStore';
 import { Button } from './ui/button';
 import { LogOut } from 'lucide-react';
 import Logo from './Logo';
 
 export default function Layout({ children }) {
-  const location = useLocation();
+  // const location = useLocation(); // Removed unused variable
   const navigate = useNavigate();
   const { isAuthenticated, userRole, logout } = useAuthStore();
 

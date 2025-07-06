@@ -18,16 +18,6 @@ export default function Settings() {
   const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
 
-  // Only allow admin access
-  if (userRole !== 'Admin') {
-    return (
-      <div className="p-4">
-        <h1 className="text-2xl font-bold mb-4">Access Denied</h1>
-        <p className="text-muted-foreground">Only administrators can access this page.</p>
-      </div>
-    );
-  }
-
   // Fetch access keys from backend
   useEffect(() => {
     const fetchAccessKeys = async () => {
@@ -70,7 +60,17 @@ export default function Settings() {
     fetchAccessKeys();
   }, []);
 
-  const handleEdit = (key, role) => {
+  // Only allow admin access
+  if (userRole !== 'Admin') {
+    return (
+      <div className="p-4">
+        <h1 className="text-2xl font-bold mb-4">Access Denied</h1>
+        <p className="text-muted-foreground">Only administrators can access this page.</p>
+      </div>
+    );
+  }
+
+  const handleEdit = (key) => {
     setEditingKey(key);
     setNewKey(key);
   };

@@ -107,9 +107,9 @@ function RaceControl() {
     })
   }
 
-  const handleSetRaceMode = (mode) => {
-    setRaceMode(mode)
-  }
+  // const handleSetRaceMode = (mode) => {
+  //   setRaceMode(mode)
+  // }
 
   // Handle flag changes
   /*const handleFlagChange = (flag) => {

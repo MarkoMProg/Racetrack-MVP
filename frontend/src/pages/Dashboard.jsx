@@ -11,7 +11,7 @@ import {
 import useAuthStore from '../store/authStore';
 
 export default function Dashboard() {
-  const { isAuthenticated, userRole } = useAuthStore();
+  const { isAuthenticated } = useAuthStore();
 
   const cards = [
     {

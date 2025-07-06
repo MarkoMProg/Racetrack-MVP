@@ -2,8 +2,7 @@
 export const SERVER_CONFIG = {
   getServerUrl: () => {
     // Check if we're in production mode
-    const isProduction = (typeof process !== 'undefined' && process.env?.NODE_ENV === 'production') || 
-                        (typeof window !== 'undefined' && window.location.hostname !== 'localhost');
+    const isProduction = (typeof window !== 'undefined' && window.location.hostname !== 'localhost');
     
     if (isProduction) {
       return window.location.origin;
@@ -19,8 +18,8 @@ export const SERVER_CONFIG = {
     }
         
     // In development, always use localhost for the backend server
-    const serverHost = (typeof process !== 'undefined' && process.env?.VITE_SERVER_HOST) || 'localhost';
-    const serverPort = (typeof process !== 'undefined' && process.env?.VITE_SERVER_PORT) || '5001';
+    const serverHost = 'localhost';
+    const serverPort = '5001';
     
     return `http://${serverHost}:${serverPort}`;
   }

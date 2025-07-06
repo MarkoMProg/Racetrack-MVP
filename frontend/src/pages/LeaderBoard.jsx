@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react'
-import { formatTime, formatLapTime } from '../utils/lib'
+import { formatTime } from '../utils/lib'
 import FullscreenButton from '../components/FullscreenButton'
 import { Trophy, Timer, AlertCircle } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card'
