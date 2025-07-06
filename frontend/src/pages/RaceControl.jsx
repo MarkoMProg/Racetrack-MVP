@@ -16,13 +16,7 @@ function RaceControl() {
   const [currentFlag, setCurrentFlag] = useState('green')
   const [isRaceActive, setIsRaceActive] = useState(false)
   const [currentSession, setCurrentSession] = useState(null)
-  /*
-  const [newSession, setNewSession] = useState({
-    name: '',
-    type: 'Practice',
-    duration: 1800 // 30 minutes in seconds
-  })
-    */
+
   useEffect(() => {
     // Connect to race control namespace
     socketRef.current = io(`${SERVER_CONFIG.getServerUrl()}/race-control`)
@@ -107,38 +101,7 @@ function RaceControl() {
     })
   }
 
-  // const handleSetRaceMode = (mode) => {
-  //   setRaceMode(mode)
-  // }
-
-  // Handle flag changes
-  /*const handleFlagChange = (flag) => {
-    if (!isRaceActive && flag !== 'green') {
-      toast({
-        variant: "destructive",
-        title: "Cannot Change Flag",
-        description: "The race must be active to change flags.",
-      })
-      return
-    }
-
-    updateRaceStatus({
-      ...raceStatus,
-      currentFlag: flag,
-    })
-
-    const flagMessages = {
-      green: "Track is clear and safe",
-      yellow: "Caution - Hazard on track",
-      red: "Danger - Race stopped",
-      checkered: "Race finished",
-    }
-
-    toast({
-      title: `Flag Changed to ${flag.charAt(0).toUpperCase() + flag.slice(1)}`,
-      description: flagMessages[flag],
-    })
-  }*/
+  
   const handleFlagChange = (flag) => {
     socketRef.current?.emit('change_first_session_flag_color', flag)
   
@@ -154,14 +117,7 @@ function RaceControl() {
       description: flagMessages[flag],
     })
   }
-/*
-  // Handle session creation
-  const handleCreateSession = (e) => {
-    e.preventDefault()
-    createSession(newSession)
-    setNewSession({ name: '', type: 'Practice', duration: 1800 })
-  }
-*/
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fadeIn">
       {/* Header */}
@@ -317,98 +273,9 @@ function RaceControl() {
                       <span className="font-medium">Current Session</span>
                       <span className="font-medium">{currentSession?.sessionName || 'No active session'}</span>
                   </div>
-                  {/*{raceStatus.startTime && (
-                    <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
-                      <span className="font-medium">Start Time</span>
-                      <span className="font-mono">{new Date(raceStatus.startTime).toLocaleString()}</span>
-                    </div>
-                  )}
-                  {raceStatus.endTime && (
-                    <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
-                      <span className="font-medium">End Time</span>
-                      <span className="font-mono">{new Date(raceStatus.endTime).toLocaleString()}</span>
-                    </div>
-                  )}*/}
                 </div>
               </CardContent>
             </Card>
-            
-            {/* Session Management */}
-            {/*
-            <Card className="shadow-sm animate-slideUp animation-delay-300">
-              <CardHeader className="space-y-1">
-                <CardTitle className="text-xl">Session Management</CardTitle>
-                <CardDescription>
-                  Create and manage race sessions
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <form onSubmit={handleCreateSession} className="space-y-6">
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">Session Name</label>
-                    <input
-                      type="text"
-                      value={newSession.name}
-                      onChange={(e) => setNewSession({ ...newSession, name: e.target.value })}
-                      className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-primary transition-shadow"
-                      required
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">Session Type</label>
-                    <select
-                      value={newSession.type}
-                      onChange={(e) => setNewSession({ ...newSession, type: e.target.value })}
-                      className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-primary transition-shadow"
-                    >
-                      <option value="Practice">Practice</option>
-                      <option value="Qualifying">Qualifying</option>
-                      <option value="Race">Race</option>
-                    </select>
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">Duration (seconds)</label>
-                    <input
-                      type="number"
-                      value={newSession.duration}
-                      onChange={(e) => setNewSession({ ...newSession, duration: parseInt(e.target.value) })}
-                      className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-primary transition-shadow"
-                      required
-                    />
-                  </div>
-                  <Button type="submit" className="w-full transition-transform active:scale-95">
-                    Create Session
-                  </Button>
-                </form>
-
-                {/* Current and Next Sessions */}
-                {/*
-                <div className="mt-8 space-y-4">
-                  {currentSession && (
-                    <div className="p-4 bg-muted/50 rounded-lg space-y-2">
-                      <h3 className="font-semibold text-lg">Current Session</h3>
-                      <div className="space-y-1 text-sm">
-                        <p><span className="font-medium">Name:</span> {currentSession.name}</p>
-                        <p><span className="font-medium">Type:</span> {currentSession.type}</p>
-                        <p><span className="font-medium">Duration:</span> {currentSession.duration} seconds</p>
-                      </div>
-                    </div>
-                  )}
-                  {nextSession && (
-                    <div className="p-4 bg-muted/50 rounded-lg space-y-2">
-                      <h3 className="font-semibold text-lg">Next Session</h3>
-                      <div className="space-y-1 text-sm">
-                        <p><span className="font-medium">Name:</span> {nextSession.name}</p>
-                        <p><span className="font-medium">Type:</span> {nextSession.type}</p>
-                        <p><span className="font-medium">Duration:</span> {nextSession.duration} seconds</p>
-                      </div>
-                    </div>
-                  )}
-                </div>
-                
-              </CardContent>
-            </Card>
-            */}
           </div>
         </>
       )}

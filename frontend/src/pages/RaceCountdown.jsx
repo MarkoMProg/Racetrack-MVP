@@ -71,15 +71,6 @@ export default function RaceCountdown() {
 
       {/* Main Content */}
       <div className="h-screen flex flex-col items-center justify-center p-4">
-        {/* Session Info */}
-        {/* <div className="text-center mb-8">
-          <h2 className="text-2xl font-semibold text-white/80">
-            {sessionData?.name || 'Race Session'}
-          </h2>
-          <p className="text-lg text-white/60">
-            {sessionData?.type || 'Session Type'}
-          </p>
-        </div> */}
         <div className="text-center mb-8">
           <h2 className="text-2xl font-semibold text-white/80">
             Race Session
