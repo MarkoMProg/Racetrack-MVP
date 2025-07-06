@@ -269,6 +269,53 @@ docker-compose down -v
 - Backend uses Node.js with Socket.IO for real-time features
 - Containers are lightweight and efficient
 
+## 🌐 Exposing Your App with ngrok (Docker)
+
+If you want to share your app with others or access it from outside your local network, you can use [ngrok](https://ngrok.com/) to expose the frontend.
+
+### Prerequisites
+- **ngrok** installed on your system
+- **Docker** running with the application
+
+### Quick Setup
+
+1. **Install ngrok**
+   Download from [ngrok.com](https://ngrok.com/download) and install.
+
+2. **Start Docker**
+   ```bash
+   docker-compose up --build -d
+   ```
+
+3. **Expose the Frontend with ngrok**
+   ```bash
+   ngrok http 80
+   ```
+   - ngrok will give you a public HTTPS URL (e.g., `https://abc123.ngrok-free.app`)
+   - Share this URL with anyone who needs to access your app
+
+### How it Works
+- All API requests from the frontend are automatically proxied to the backend by Nginx (see `nginx.conf`)
+- You do **not** need to run ngrok on the backend port
+- The frontend handles all routing and API communication
+
+### Troubleshooting
+- If you see a 502 error, make sure Docker is running and the frontend is healthy
+- If you change code, you may need to rebuild Docker containers:
+  ```bash
+  docker-compose down
+  docker-compose up --build -d
+  ```
+
+### Security Notes
+- The ngrok URL is publicly accessible
+- Consider using ngrok authentication for additional security
+- Change default access keys in production environments
+
+---
+
+**That's it!** You only need to run `ngrok http 80` when using Docker with your current setup.
+
 ## 📖 User Guide
 
 ### For Receptionists
