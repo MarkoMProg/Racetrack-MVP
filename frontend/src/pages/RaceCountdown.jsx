@@ -7,9 +7,7 @@ export default function RaceCountdown() {
   const containerRef = useRef(null);
   const [timeLeft, setTimeLeft] = useState(0);
   const [isRunning, setIsRunning] = useState(false);
-  const [sessionData, setSessionData] = useState(null);
-  const [raceStatus, setRaceStatus] = useState('inactive');
-  const [isFullscreen, setIsFullscreen] = useState(false);
+  // const [sessionData, setSessionData] = useState(null); // Not used
   const socketRef = useRef(null);
 
   useEffect(() => {
@@ -31,12 +29,12 @@ export default function RaceCountdown() {
 
     socketRef.current.on('first_session_race_activated', () => {
       setIsRunning(true);
-      setRaceStatus('active');
+      // setRaceStatus('active'); // Not used
     });
 
     socketRef.current.on('first_session_deleted', () => {
       setIsRunning(false);
-      setRaceStatus('ended');
+      // setRaceStatus('ended'); // Not used
       setTimeLeft(0);
     });
 
@@ -53,21 +51,10 @@ export default function RaceCountdown() {
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
       containerRef.current?.requestFullscreen();
-      setIsFullscreen(true);
     } else {
       document.exitFullscreen();
-      setIsFullscreen(false);
     }
   };
-
-  useEffect(() => {
-    const handleFullscreenChange = () => {
-      setIsFullscreen(!!document.fullscreenElement);
-    };
-
-    document.addEventListener('fullscreenchange', handleFullscreenChange);
-    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
-  }, []);
 
   return (
     <div 
@@ -85,12 +72,20 @@ export default function RaceCountdown() {
       {/* Main Content */}
       <div className="h-screen flex flex-col items-center justify-center p-4">
         {/* Session Info */}
-        <div className="text-center mb-8">
+        {/* <div className="text-center mb-8">
           <h2 className="text-2xl font-semibold text-white/80">
             {sessionData?.name || 'Race Session'}
           </h2>
           <p className="text-lg text-white/60">
             {sessionData?.type || 'Session Type'}
+          </p>
+        </div> */}
+        <div className="text-center mb-8">
+          <h2 className="text-2xl font-semibold text-white/80">
+            Race Session
+          </h2>
+          <p className="text-lg text-white/60">
+            Session Type
           </p>
         </div>
 
