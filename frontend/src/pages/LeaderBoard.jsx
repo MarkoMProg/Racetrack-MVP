@@ -47,7 +47,8 @@ export default function LeaderBoard() {
     // Listen for time remaining updates
     socketRef.current.on('time_remaining_update', ({ timeRemaining }) => {
       console.log('LeaderBoard received time update:', timeRemaining);
-      setTimeRemaining(timeRemaining);
+      const seconds = Math.max(0, Math.floor(timeRemaining / 1000)); // Convert ms to seconds
+      setTimeRemaining(seconds);
     });
 
     // Listen for errors
